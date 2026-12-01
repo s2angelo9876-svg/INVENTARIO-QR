@@ -1,0 +1,11 @@
+{
+  "name": "qr-inventario-app",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install && npm --prefix e2e install",
+    "build": "npm --prefix client run build && npm --prefix server run build",
+    "start": "node server/dist/index.js",
+    "test": "npm --prefix server test && npm --prefix e2e test"
+  }
+}
