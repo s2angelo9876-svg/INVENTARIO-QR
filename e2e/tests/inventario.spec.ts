@@ -118,14 +118,24 @@ test.describe.serial('Inventario Patrimonial QR - Suite E2E completa', () => {
       await expect(imageCount).toBeVisible();
       await expect(imageCount).toHaveText(/0\s*\/\s*4/);
 
-      // Subir 4 imágenes y verificar contador 4/4
+      // Subir 3 imágenes y verificar contador 3/4
       const uploadInput = page.getByTestId('image-upload-input');
-      await uploadImages(uploadInput, fixturePaths.slice(0, 4));
+      await uploadImages(uploadInput, fixturePaths.slice(0, 3));
+      await expect(imageCount).toHaveText(/3\s*\/\s*4/, { timeout: 15_000 });
+      await waitForImagesLoaded(page, '[data-testid="image-thumb"]', 3);
 
+      // Intentar superar el límite (3 + 2 = 5) y verificar rechazo (image-limit-msg)
+      if ((await uploadInput.getAttribute('multiple')) !== null) {
+        await uploadInput.setInputFiles(fixturePaths.slice(3, 5));
+        await expect(page.getByTestId('image-limit-msg')).toBeVisible();
+        await expect(imageCount).toHaveText(/3\s*\/\s*4/);
+      }
+
+      // Completar la 4ta imagen, verificar 4/4 y bloqueo de la 5ta
+      await uploadImages(uploadInput, [fixturePaths[3]]);
       await expect(imageCount).toHaveText(/4\s*\/\s*4/, { timeout: 15_000 });
       await waitForImagesLoaded(page, '[data-testid="image-thumb"]', 4);
 
-      // Intentar subir 5ta imagen y verificar rechazo (image-limit-msg)
       if ((await uploadInput.count()) > 0 && (await uploadInput.isEnabled())) {
         await uploadInput.setInputFiles(fixturePaths[4]);
       }
