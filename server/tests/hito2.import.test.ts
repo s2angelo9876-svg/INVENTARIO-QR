@@ -77,6 +77,13 @@ describe('Hito 2: Importador ExcelJS y Metadatos', () => {
         .set('Cookie', cookie)
         .send({ importId: 'non-existent-id' });
       expect(badCommit.status).toBe(404);
+
+      const hiddenSheet = await client
+        .post('/api/admin/import/preview')
+        .set('Cookie', cookie)
+        .field('sheet', 'Hoja5')
+        .attach('file', REAL_EXCEL_PATH);
+      expect(hiddenSheet.status).toBe(400);
     } finally {
       close();
     }
@@ -226,6 +233,38 @@ describe('Hito 2: Importador ExcelJS y Metadatos', () => {
         .prepare('SELECT id, item_id FROM item_images ORDER BY id ASC')
         .all() as Array<{ id: string; item_id: string }>;
       expect(imagesAfter).toEqual([
+        { id: 'img-188', item_id: item188.id },
+        { id: 'img-440', item_id: item440.id },
+      ]);
+
+      // Actualizar registro existente conservando item_images
+      const wbMod = new ExcelJS.Workbook();
+      await wbMod.xlsx.readFile(REAL_EXCEL_PATH);
+      const wsMod = wbMod.getWorksheet('Hoja1')!;
+      wsMod.getRow(18 + 188).getCell(15).value = 'Actualizado en reimportación';
+      const modBuffer = Buffer.from(await wbMod.xlsx.writeBuffer());
+
+      const previewMod = await client
+        .post('/api/admin/import/preview')
+        .set('Cookie', cookie)
+        .attach('file', modBuffer, 'modified.xlsx')
+        .expect(200);
+      const commitMod = await client
+        .post('/api/admin/import/commit')
+        .set('Cookie', cookie)
+        .send({ importId: previewMod.body.importId })
+        .expect(200);
+      expect(commitMod.body).toMatchObject({
+        created: 0,
+        updated: 1,
+        unchanged: 439,
+        totalItems: 440,
+      });
+
+      const imagesAfterUpdate = db.sqlite
+        .prepare('SELECT id, item_id FROM item_images ORDER BY id ASC')
+        .all() as Array<{ id: string; item_id: string }>;
+      expect(imagesAfterUpdate).toEqual([
         { id: 'img-188', item_id: item188.id },
         { id: 'img-440', item_id: item440.id },
       ]);

@@ -11,6 +11,7 @@ import type { AppDatabase } from '../db/database.js';
 import { ImportPreviewStore } from '../services/excelImporter.js';
 import { defaultGetClientIp } from '../utils/network.js';
 import { createAdminImportRouter } from './adminImport.js';
+import { createAdminItemsRouter } from './adminItems.js';
 
 const MAX_PASSWORD_LEN = 128;
 
@@ -72,6 +73,7 @@ export function createAdminRouter(db: AppDatabase): Router {
   });
 
   router.use('/import', createAdminImportRouter(db, previewStore));
+  router.use('/items', createAdminItemsRouter(db));
 
   return router;
 }

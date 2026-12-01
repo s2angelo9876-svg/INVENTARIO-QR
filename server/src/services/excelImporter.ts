@@ -24,6 +24,7 @@ export class ImportValidationError extends Error {
   }
 }
 
+const DNI_REGEX = /(?:^|[^a-z])d\.?n\.?i\.?(?:[^a-z]|$)/i;
 const IGNORED_GROUP_LABELS = new Set(['descripcion', 'dimensiones']);
 const PREVIEW_TTL_MS = 10 * 60 * 1000;
 const MAX_CACHED_PREVIEWS = 50;
@@ -181,7 +182,7 @@ function extractMetadataAndGeneral(
         text.endsWith(':') ||
         /^i\.?e\.?$/i.test(text) ||
         norm === 'apellidos y nombres' ||
-        /\bdni\b/i.test(norm)
+        DNI_REGEX.test(norm)
       ) {
         labelCols.add(c);
       }
@@ -205,7 +206,7 @@ function extractMetadataAndGeneral(
       const rawLabel = text.replace(/:$/, '').trim();
       const normLabel = stripAccentsAndLower(rawLabel);
 
-      if (/\bdni\b/.test(normLabel) || normLabel.includes('tipo de verificacion')) {
+      if (DNI_REGEX.test(normLabel) || normLabel.includes('tipo de verificacion')) {
         continue;
       }
       if (normLabel.includes('personal inventariador')) {
@@ -226,7 +227,7 @@ function extractMetadataAndGeneral(
           extractRawCellValue(rightCell.value, rightCell.numFmt)
         );
         if (candidate && candidate !== '-') {
-          if (!/\bdni\b/i.test(candidate)) {
+          if (!DNI_REGEX.test(candidate)) {
             foundValue = candidate;
           }
           break;
@@ -268,7 +269,7 @@ function extractMetadataAndGeneral(
   // Filtrar cualquier rastro de DNI en etiquetas o valores
   const general: LabeledValue[] = rawEntries
     .filter(
-      (entry) => !/\bdni\b/i.test(entry.label) && !/\bdni\b/i.test(entry.value)
+      (entry) => !DNI_REGEX.test(entry.label) && !DNI_REGEX.test(entry.value)
     )
     .map(({ label, value }) => ({ label, value }));
 
