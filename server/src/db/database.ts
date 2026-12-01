@@ -493,7 +493,37 @@ export class AppDatabase {
       .prepare('SELECT * FROM items WHERE id = ?')
       .get(id) as unknown as ItemRow | undefined;
     if (!row) return null;
+    return this.buildItemDetail(row);
+  }
 
+  public findPublicItem(query: string): ItemDetail | null {
+    const trimmed = query.trim();
+    let row: ItemRow | undefined;
+
+    if (/^\d{12}$/.test(trimmed)) {
+      row = this.sqlite
+        .prepare('SELECT * FROM items WHERE codigo_patrimonial = ? LIMIT 1')
+        .get(trimmed) as unknown as ItemRow | undefined;
+    } else if (/^\d+$/.test(trimmed)) {
+      const orden = Number.parseInt(trimmed, 10);
+      if (orden > 0) {
+        row = this.sqlite
+          .prepare('SELECT * FROM items WHERE orden = ? LIMIT 1')
+          .get(orden) as unknown as ItemRow | undefined;
+      }
+    }
+
+    return row ? this.buildItemDetail(row) : null;
+  }
+
+  public getImageOwner(imageId: string): { id: string; itemId: string } | null {
+    const row = this.sqlite
+      .prepare('SELECT id, item_id FROM item_images WHERE id = ?')
+      .get(imageId) as { id: string; item_id: string } | undefined;
+    return row ? { id: row.id, itemId: row.item_id } : null;
+  }
+
+  private buildItemDetail(row: ItemRow): ItemDetail {
     let fields: LabeledValue[] = [];
     try {
       fields = JSON.parse(row.fields_json) as LabeledValue[];

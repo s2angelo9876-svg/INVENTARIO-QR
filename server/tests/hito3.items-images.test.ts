@@ -237,8 +237,20 @@ describe('Hito 3: Ítems Admin, Búsqueda en Vivo e Imágenes Sharp', () => {
       expect(completeList.body.total).toBe(1);
       expect(completeList.body.counts).toEqual({ none: 439, partial: 0, complete: 1 });
 
-      // Reordenar imágenes
+      // Reordenar imágenes (incluyendo validación 400 con duplicados/incompletos)
       const currentIds = upload3.body.images.map((img: { id: string }) => img.id) as string[];
+      const dupOrder = await client
+        .put(`/api/admin/items/${itemId}/images/order`)
+        .set('Cookie', cookie)
+        .send({ imageIds: [currentIds[0], currentIds[0], currentIds[1], currentIds[2]] });
+      expect(dupOrder.status).toBe(400);
+
+      const incompleteOrder = await client
+        .put(`/api/admin/items/${itemId}/images/order`)
+        .set('Cookie', cookie)
+        .send({ imageIds: currentIds.slice(0, 2) });
+      expect(incompleteOrder.status).toBe(400);
+
       const reversed = [...currentIds].reverse();
       const reorderRes = await client
         .put(`/api/admin/items/${itemId}/images/order`)
@@ -246,6 +258,12 @@ describe('Hito 3: Ítems Admin, Búsqueda en Vivo e Imágenes Sharp', () => {
         .send({ imageIds: reversed });
       expect(reorderRes.status).toBe(200);
       expect(reorderRes.body.images.map((i: { id: string }) => i.id)).toEqual(reversed);
+
+      // Rechazar eliminación con segmento tipo traversal
+      const traversalDel = await client
+        .delete(`/api/admin/items/${itemId}/images/..%2fsecret`)
+        .set('Cookie', cookie);
+      expect(traversalDel.status).toBe(404);
 
       // Eliminar una imagen -> 204 y borra archivos del disco, item pasa a partial
       const delRes = await client

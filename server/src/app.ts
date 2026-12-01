@@ -3,6 +3,7 @@ import express, { type Express, type NextFunction, type Request, type Response }
 import multer from 'multer';
 import { AppDatabase } from './db/database.js';
 import { createAdminRouter } from './routes/adminAuth.js';
+import { createImagesRouter } from './routes/images.js';
 import { createPublicRouter } from './routes/public.js';
 import { createSetupRouter } from './routes/setup.js';
 
@@ -38,6 +39,7 @@ export function createApp(options: AppOptions): AppContext {
 
   app.use('/api/setup', createSetupRouter(db));
   app.use('/api/public', createPublicRouter(db));
+  app.use('/api/images', createImagesRouter(db));
   app.use('/api/admin', createAdminRouter(db));
 
   app.use('/api', (_req, res) => {

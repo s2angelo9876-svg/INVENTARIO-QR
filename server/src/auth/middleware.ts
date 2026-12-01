@@ -35,6 +35,7 @@ export function createRateLimiter(options: {
   windowMs: number;
   limit: number;
   skipSuccessfulRequests: boolean;
+  requestWasSuccessful?: (req: Request, res: Response) => boolean;
   getClientIp: (req: Request) => string;
 }): RequestHandler {
   const defaultRetrySeconds = Math.ceil(options.windowMs / 1000);
@@ -42,6 +43,7 @@ export function createRateLimiter(options: {
     windowMs: options.windowMs,
     limit: options.limit,
     skipSuccessfulRequests: options.skipSuccessfulRequests,
+    requestWasSuccessful: options.requestWasSuccessful,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     keyGenerator: (req) => options.getClientIp(req),

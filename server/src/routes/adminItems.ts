@@ -133,11 +133,19 @@ export function createAdminItemsRouter(db: AppDatabase): Router {
       const processed = await processImageBatch(files);
       writeProcessedImages(db.storageDir, itemId, processed);
 
-      const saved = db.addItemImages(
-        itemId,
-        processed.map((img) => img.id),
-        MAX_IMAGES_PER_ITEM
-      );
+      let saved: ReturnType<typeof db.addItemImages>;
+      try {
+        saved = db.addItemImages(
+          itemId,
+          processed.map((img) => img.id),
+          MAX_IMAGES_PER_ITEM
+        );
+      } catch (dbErr) {
+        for (const img of processed) {
+          deleteImageFiles(db.storageDir, itemId, img.id);
+        }
+        throw dbErr;
+      }
 
       if (!saved.ok) {
         for (const img of processed) {
