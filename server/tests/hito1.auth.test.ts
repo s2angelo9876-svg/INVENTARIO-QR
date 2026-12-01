@@ -171,6 +171,12 @@ describe('Hito 1: Crypto, Loopback, Setup y Auth Admin', () => {
           .get('/api/admin/me')
           .set('Cookie', `admin_session=${expiredToken}`);
         expect(meRes.status).toBe(401);
+
+        const publicToken = db.createSession('public', 60_000);
+        const publicAsAdmin = await client
+          .get('/api/admin/me')
+          .set('Cookie', `admin_session=${publicToken}`);
+        expect(publicAsAdmin.status).toBe(401);
       } finally {
         close();
       }

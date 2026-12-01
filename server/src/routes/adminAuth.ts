@@ -8,12 +8,15 @@ import {
   createRequireSession,
 } from '../auth/middleware.js';
 import type { AppDatabase } from '../db/database.js';
+import { ImportPreviewStore } from '../services/excelImporter.js';
 import { defaultGetClientIp } from '../utils/network.js';
+import { createAdminImportRouter } from './adminImport.js';
 
 const MAX_PASSWORD_LEN = 128;
 
 export function createAdminRouter(db: AppDatabase): Router {
   const router = Router();
+  const previewStore = new ImportPreviewStore();
 
   const loginLimiter = createRateLimiter({
     windowMs: 15 * 60 * 1000,
@@ -67,6 +70,8 @@ export function createAdminRouter(db: AppDatabase): Router {
   router.get('/me', (_req, res) => {
     res.json({ ok: true });
   });
+
+  router.use('/import', createAdminImportRouter(db, previewStore));
 
   return router;
 }

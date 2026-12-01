@@ -1,7 +1,9 @@
 import cookieParser from 'cookie-parser';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
+import multer from 'multer';
 import { AppDatabase } from './db/database.js';
 import { createAdminRouter } from './routes/adminAuth.js';
+import { createPublicRouter } from './routes/public.js';
 import { createSetupRouter } from './routes/setup.js';
 
 export interface AppOptions {
@@ -35,6 +37,7 @@ export function createApp(options: AppOptions): AppContext {
   });
 
   app.use('/api/setup', createSetupRouter(db));
+  app.use('/api/public', createPublicRouter(db));
   app.use('/api/admin', createAdminRouter(db));
 
   app.use('/api', (_req, res) => {
@@ -42,11 +45,25 @@ export function createApp(options: AppOptions): AppContext {
   });
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    if (
-      err instanceof SyntaxError &&
-      'status' in err &&
-      (err as SyntaxError & { status?: number }).status === 400
-    ) {
+    if (err instanceof multer.MulterError) {
+      const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+      const errorCode = err.code === 'LIMIT_FILE_SIZE' ? 'ARCHIVO_MUY_GRANDE' : 'VALIDACION';
+      if (!res.headersSent) {
+        res.status(status).json({ error: errorCode, message: err.message });
+      }
+      return;
+    }
+    const errStatus =
+      err && typeof err === 'object' && 'status' in err
+        ? (err as { status?: unknown }).status
+        : undefined;
+    if (errStatus === 413) {
+      if (!res.headersSent) {
+        res.status(413).json({ error: 'ARCHIVO_MUY_GRANDE', message: 'Carga excede el tamaño máximo' });
+      }
+      return;
+    }
+    if (err instanceof SyntaxError && errStatus === 400) {
       if (!res.headersSent) {
         res.status(400).json({ error: 'VALIDACION', message: 'Cuerpo JSON inválido' });
       }

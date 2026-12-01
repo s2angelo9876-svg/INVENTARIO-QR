@@ -34,6 +34,7 @@ export function createSetupRouter(db: AppDatabase): Router {
         typeof adminPassword !== 'string' ||
         adminPassword.length < MIN_PASSWORD_LEN ||
         adminPassword.length > MAX_SECRET_LEN ||
+        adminPassword.trim().length === 0 ||
         typeof pin !== 'string' ||
         !PIN_REGEX.test(pin)
       ) {
