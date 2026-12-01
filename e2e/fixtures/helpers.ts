@@ -52,3 +52,41 @@ export async function loginAsAdmin(page: Page, password: string): Promise<void> 
   expect(loginResponse.status()).toBe(204);
   await page.waitForURL(/\/admin\/?$/);
 }
+
+export async function filterLaptopXoAndOpen188(page: Page): Promise<void> {
+  const searchInput = page.getByTestId('items-search');
+  await expect(searchInput).toBeVisible();
+
+  await Promise.all([
+    page.waitForResponse(
+      (res) =>
+        res.url().includes('/api/admin/items') &&
+        res.url().includes('LAPTOP') &&
+        res.status() === 200,
+    ),
+    searchInput.fill('LAPTOP XO'),
+  ]);
+
+  await expect(page.getByTestId('item-row').first()).toContainText(/LAPTOP XO/i);
+
+  const laptopRow = page.locator('[data-testid="item-row"][data-orden="188"]');
+  const nextButton = page.getByRole('button', { name: 'Siguiente' });
+
+  while ((await laptopRow.count()) === 0) {
+    await expect(nextButton).toBeVisible();
+    await expect(nextButton).toBeEnabled();
+    await Promise.all([
+      page.waitForResponse(
+        (res) =>
+          res.url().includes('/api/admin/items') &&
+          res.url().includes('LAPTOP') &&
+          res.status() === 200,
+      ),
+      nextButton.click(),
+    ]);
+  }
+
+  await expect(laptopRow).toBeVisible({ timeout: 10_000 });
+  await expect(laptopRow).toContainText('050000021750');
+  await laptopRow.click();
+}

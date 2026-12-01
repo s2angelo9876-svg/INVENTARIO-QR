@@ -8,6 +8,7 @@ import { ensureFixtureImages } from '../fixtures/generate-pngs.ts';
 import {
   EXCEL_PATH,
   ROOT_DIR,
+  filterLaptopXoAndOpen188,
   uploadImages,
   waitForImagesLoaded,
 } from '../fixtures/helpers.ts';
@@ -215,11 +216,7 @@ async function main(): Promise<void> {
     // 4. Admin lista + fotos
     await runStep('admin-lista-fotos', async () => {
       await adminPage.goto('/admin');
-      await adminPage.getByTestId('items-search').waitFor({ state: 'visible', timeout: 8000 });
-      await adminPage.getByTestId('items-search').fill('LAPTOP XO');
-      const row188 = adminPage.locator('[data-testid="item-row"][data-orden="188"]');
-      await row188.waitFor({ state: 'visible', timeout: 10_000 });
-      await row188.click();
+      await filterLaptopXoAndOpen188(adminPage);
 
       const uploadInput = adminPage.getByTestId('image-upload-input');
       await uploadInput.waitFor({ state: 'attached', timeout: 8000 });

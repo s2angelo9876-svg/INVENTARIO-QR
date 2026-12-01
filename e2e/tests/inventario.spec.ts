@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { ensureFixtureImages } from '../fixtures/generate-pngs.ts';
 import {
   EXCEL_PATH,
+  filterLaptopXoAndOpen188,
   loginAsAdmin,
   uploadImages,
   waitForImagesLoaded,
@@ -102,18 +103,11 @@ test.describe.serial('Inventario Patrimonial QR - Suite E2E completa', () => {
       await expect(page.getByTestId('import-result')).toBeVisible();
       await expect(page.getByTestId('import-result')).toContainText('440');
 
-      // Ir a /admin y filtrar "LAPTOP XO"
+      // Ir a /admin y filtrar "LAPTOP XO" (paginado, ítem 188 en página 2)
       await page.goto('/admin');
-      const searchInput = page.getByTestId('items-search');
-      await expect(searchInput).toBeVisible();
-      await searchInput.fill('LAPTOP XO');
+      await expect(page.locator('body')).toContainText('440');
+      await filterLaptopXoAndOpen188(page);
 
-      const laptopRow = page.locator('[data-testid="item-row"][data-orden="188"]');
-      await expect(laptopRow).toBeVisible({ timeout: 10_000 });
-      await expect(laptopRow).toContainText('050000021750');
-
-      // Abrir ítem 188
-      await laptopRow.click();
       const imageCount = page.getByTestId('image-count');
       await expect(imageCount).toBeVisible();
       await expect(imageCount).toHaveText(/0\s*\/\s*4/);
