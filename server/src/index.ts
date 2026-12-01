@@ -5,6 +5,7 @@ const config = loadConfig();
 const { app, close } = createApp({
   storageDir: config.storageDir,
   clientDistDir: config.clientDistDir,
+  port: config.port,
 });
 
 const server = app.listen(config.port, config.host, () => {

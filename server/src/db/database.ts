@@ -248,6 +248,57 @@ export class AppDatabase {
     }
   }
 
+  public getExportColumns(): string[] {
+    const raw = this.getSetting('excel_columns');
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw) as string[];
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch {
+        // Fallback abajo
+      }
+    }
+    return [
+      'N° DE ORDEN',
+      'CÓDIGO PATRIMONIAL',
+      'DENOMINACIÓN',
+      'MARCA',
+      'MODELO',
+      'TIPO',
+      'COLOR',
+      'SERIE',
+      'ANCHO (cm)',
+      'LARGO (cm)',
+      'ALTO (cm)',
+      'OTROS',
+      'SITUACIÓN',
+      'ESTADO DE CONSERVACIÓN',
+      'OBSERVACIÓN',
+    ];
+  }
+
+  public listItemsForExport(): Array<{ fields: LabeledValue[]; imageCount: number }> {
+    const rows = this.sqlite
+      .prepare(
+        `SELECT i.fields_json, COUNT(im.id) AS image_count
+         FROM items i
+         LEFT JOIN item_images im ON im.item_id = i.id
+         GROUP BY i.id
+         ORDER BY i.orden ASC, i.id ASC`
+      )
+      .all() as Array<{ fields_json: string; image_count: number }>;
+
+    return rows.map((row) => {
+      let fields: LabeledValue[] = [];
+      try {
+        fields = JSON.parse(row.fields_json) as LabeledValue[];
+      } catch {
+        fields = [];
+      }
+      return { fields, imageCount: row.image_count };
+    });
+  }
+
   public commitImport(parsed: ParsedImport, now = Date.now()): ImportCommitResponse {
     this.sqlite.exec('BEGIN IMMEDIATE');
     try {

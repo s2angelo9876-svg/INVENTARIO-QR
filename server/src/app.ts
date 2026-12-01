@@ -10,6 +10,7 @@ import { createSetupRouter } from './routes/setup.js';
 export interface AppOptions {
   storageDir: string;
   clientDistDir?: string;
+  port?: number;
 }
 
 export interface AppContext {
@@ -20,6 +21,8 @@ export interface AppContext {
 
 export function createApp(options: AppOptions): AppContext {
   const db = new AppDatabase(options.storageDir);
+  const parsedPort = Number.parseInt(process.env.PORT ?? '3000', 10);
+  const serverPort = options.port ?? (Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 3000);
   const app = express();
 
   app.disable('x-powered-by');
@@ -40,7 +43,7 @@ export function createApp(options: AppOptions): AppContext {
   app.use('/api/setup', createSetupRouter(db));
   app.use('/api/public', createPublicRouter(db));
   app.use('/api/images', createImagesRouter(db));
-  app.use('/api/admin', createAdminRouter(db));
+  app.use('/api/admin', createAdminRouter(db, serverPort));
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'NO_ENCONTRADO', message: 'Ruta de API no encontrada' });

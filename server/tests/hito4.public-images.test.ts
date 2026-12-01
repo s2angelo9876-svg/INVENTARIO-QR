@@ -241,9 +241,20 @@ describe('Hito 4: Búsqueda Pública, PIN, Bloqueo 429 e Imágenes Protegidas', 
         .set('Cookie', pubCookie);
       expect(thumbRes.status).toBe(200);
       expect(thumbRes.headers['content-type']).toContain('image/webp');
+      expect(thumbRes.headers['cache-control']).toContain('private');
       const thumbMeta = await sharp(thumbRes.body).metadata();
       expect(thumbMeta.format).toBe('webp');
       expect(thumbMeta.width).toBe(400);
+
+      // Token público enviado como admin_session debe rechazarse con 401
+      const pubTokenValue = pubCookie.split('=')[1]!;
+      expect(
+        (
+          await client
+            .get(`/api/images/${imageId}`)
+            .set('Cookie', `admin_session=${pubTokenValue}`)
+        ).status
+      ).toBe(401);
 
       const fullRes = await client
         .get(`/api/images/${imageId}?size=full`)
