@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -30,8 +30,12 @@ export function PublicLookupPage() {
   const [hasSession, setHasSession] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [invalidField, setInvalidField] = useState<'item' | 'pin' | null>(null);
   const [result, setResult] = useState<ItemDetail | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
+  const itemInputRef = useRef<HTMLInputElement>(null);
+  const pinInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -61,15 +65,20 @@ export function PublicLookupPage() {
     const trimmedItem = itemQuery.trim();
     if (!trimmedItem) {
       setError('Ingresa el número de orden o el código patrimonial de 12 dígitos.');
+      setInvalidField('item');
+      itemInputRef.current?.focus();
       return;
     }
     if (!hasSession && !/^\d{1,4}$/.test(pin)) {
       setError('Ingresa el PIN numérico de 1 a 4 dígitos.');
+      setInvalidField('pin');
+      pinInputRef.current?.focus();
       return;
     }
 
     setIsLoading(true);
     setError(null);
+    setInvalidField(null);
 
     try {
       const payload = hasSession && !pin ? { item: trimmedItem } : { item: trimmedItem, pin };
@@ -81,10 +90,14 @@ export function PublicLookupPage() {
       if (err instanceof ApiError) {
         if (err.status === 401) {
           setHasSession(false);
+          setInvalidField('pin');
           setError('PIN incorrecto. Verifica los dígitos e intenta de nuevo.');
+          window.setTimeout(() => pinInputRef.current?.focus(), 0);
         } else if (err.status === 404) {
           setHasSession(true);
+          setInvalidField('item');
           setError('No se encontró ningún bien con ese número de orden o código patrimonial.');
+          itemInputRef.current?.focus();
         } else if (err.status === 429) {
           const secs = err.retryAfterSeconds ?? 600;
           const mins = Math.ceil(secs / 60);
@@ -107,6 +120,7 @@ export function PublicLookupPage() {
   const handleNewSearch = () => {
     setResult(null);
     setError(null);
+    setInvalidField(null);
     setItemQuery('');
     setLightboxIndex(null);
   };
@@ -121,6 +135,7 @@ export function PublicLookupPage() {
     setPin('');
     setResult(null);
     setError(null);
+    setInvalidField(null);
   };
 
   const institutionText = meta?.institution || 'BANDERA DEL PERÚ';
@@ -147,7 +162,7 @@ export function PublicLookupPage() {
           </div>
           <Link
             to="/admin"
-            className="btn-press hover-surface inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-md border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)]"
+            className="btn-press hover-surface inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-md border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)]"
           >
             <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Admin</span>
@@ -157,7 +172,7 @@ export function PublicLookupPage() {
 
       <main
         id="main-content"
-        className="mx-auto w-full max-w-2xl flex-1 px-4 py-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+        className="mx-auto w-full max-w-2xl flex-1 scroll-mt-20 px-4 py-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
       >
         {needsSetup ? (
           <div
@@ -171,7 +186,7 @@ export function PublicLookupPage() {
             <div>
               <Link
                 to="/admin/setup"
-                className="btn-press inline-flex min-h-[40px] items-center rounded-md bg-[#78350F] px-3 text-xs font-semibold text-white"
+                className="btn-press inline-flex min-h-[44px] items-center rounded-md bg-[#78350F] px-3.5 text-xs font-semibold text-white"
               >
                 Ir a configuración inicial
               </Link>
@@ -194,6 +209,7 @@ export function PublicLookupPage() {
                   N° de orden o código patrimonial
                 </label>
                 <input
+                  ref={itemInputRef}
                   id="lookup-item"
                   name="item"
                   type="text"
@@ -204,8 +220,13 @@ export function PublicLookupPage() {
                   spellCheck={false}
                   enterKeyHint="search"
                   required
+                  aria-invalid={invalidField === 'item' || undefined}
+                  aria-describedby={error && invalidField === 'item' ? 'lookup-error-msg' : undefined}
                   value={itemQuery}
-                  onChange={(e) => setItemQuery(e.target.value)}
+                  onChange={(e) => {
+                    setItemQuery(e.target.value);
+                    if (invalidField === 'item') setInvalidField(null);
+                  }}
                   placeholder="Ej. 188 o 050000021750…"
                   data-testid="lookup-item"
                   className="font-mono-code w-full min-h-[44px] rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-base text-[var(--text-primary)] placeholder:font-sans placeholder:text-[var(--text-muted)]"
@@ -217,14 +238,19 @@ export function PublicLookupPage() {
                   id="lookup-pin"
                   label="PIN de consulta (1 a 4 dígitos)"
                   value={pin}
-                  onChange={setPin}
+                  onChange={(nextPin) => {
+                    setPin(nextPin);
+                    if (invalidField === 'pin') setInvalidField(null);
+                  }}
                   required
                   helperText="Solicita el PIN de acceso al responsable de inventario."
-                  errorId={error ? 'lookup-error-msg' : undefined}
+                  errorId={error && invalidField === 'pin' ? 'lookup-error-msg' : undefined}
+                  ariaInvalid={invalidField === 'pin'}
+                  inputRef={pinInputRef}
                   testId="lookup-pin"
                 />
               ) : (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#86EFAC] bg-[#DCFCE7] px-3.5 py-2.5 text-sm text-[#14532D]">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#86EFAC] bg-[#DCFCE7] px-3.5 py-1.5 text-sm text-[#14532D]">
                   <span className="inline-flex items-center gap-1.5 font-medium">
                     <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>Sesión verificada (no necesitas reingresar el PIN)</span>
@@ -232,7 +258,7 @@ export function PublicLookupPage() {
                   <button
                     type="button"
                     onClick={handlePublicLogout}
-                    className="btn-press rounded px-2 py-1 text-xs font-semibold underline"
+                    className="btn-press inline-flex min-h-[44px] items-center rounded px-2.5 text-xs font-semibold underline"
                   >
                     Cerrar sesión
                   </button>
@@ -366,7 +392,7 @@ export function PublicLookupPage() {
                       data-label={field.label}
                       className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-3 sm:gap-4"
                     >
-                      <dt className="text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase sm:pt-0.5">
+                      <dt className="text-xs font-semibold tracking-wide text-[var(--text-secondary)] sm:pt-0.5">
                         {field.label}
                       </dt>
                       <dd
@@ -415,7 +441,7 @@ export function PublicLookupPage() {
                 <button
                   type="button"
                   onClick={handlePublicLogout}
-                  className="btn-press rounded px-2 py-1 font-medium text-[var(--text-secondary)] underline"
+                  className="btn-press inline-flex min-h-[44px] items-center rounded px-2.5 font-medium text-[var(--text-secondary)] underline"
                 >
                   Cerrar sesión de consulta
                 </button>

@@ -48,9 +48,9 @@ export function AdminQrPage() {
   const svgHref = urlValid ? api.getQrUrl(targetUrl, 'svg') : '#';
 
   return (
-    <AdminLayout title="Código QR Único del Aula">
+    <AdminLayout title="Código QR Único del Aula" printHideTitle>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <section className="space-y-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 lg:col-span-7">
+        <section className="space-y-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 lg:col-span-7 print:hidden">
           <h2 className="text-base font-semibold text-[var(--text-primary)]">
             Dirección de red local (Wi-Fi)
           </h2>
@@ -76,7 +76,7 @@ export function AdminQrPage() {
                           key={`${addr.iface}-${addr.address}`}
                           type="button"
                           onClick={() => setTargetUrl(candidate)}
-                          className={`btn-press inline-flex min-h-[40px] items-center gap-2 rounded-md border px-3 text-xs font-semibold ${
+                          className={`btn-press inline-flex min-h-[44px] items-center gap-2 rounded-md border px-3 text-xs font-semibold ${
                             active
                               ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white'
                               : 'hover-surface border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
@@ -101,13 +101,15 @@ export function AdminQrPage() {
                   type="url"
                   autoComplete="off"
                   spellCheck={false}
+                  aria-invalid={!urlValid && targetUrl.trim().length > 0 ? true : undefined}
+                  aria-describedby={!urlValid && targetUrl.trim().length > 0 ? 'qr-url-error' : undefined}
                   value={targetUrl}
                   onChange={(e) => setTargetUrl(e.target.value)}
-                  placeholder="http://192.168.1.10:3000/"
+                  placeholder="http://192.168.1.10:3000/…"
                   className="font-mono-code w-full min-h-[44px] rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2 text-base text-[var(--text-primary)]"
                 />
                 {!urlValid && targetUrl.trim() ? (
-                  <p role="alert" className="text-xs font-medium text-[#991B1B]">
+                  <p id="qr-url-error" role="alert" className="text-xs font-medium text-[#991B1B]">
                     Ingresa una URL válida que comience por http:// o https://.
                   </p>
                 ) : null}
@@ -129,7 +131,9 @@ export function AdminQrPage() {
                   onClick={(e) => {
                     if (!urlValid) e.preventDefault();
                   }}
-                  className="btn-press hover-primary inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[var(--brand-primary)] px-4 text-sm font-semibold text-white"
+                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[var(--brand-primary)] px-4 text-sm font-semibold text-white ${
+                    urlValid ? 'btn-press hover-primary' : 'cursor-not-allowed opacity-40'
+                  }`}
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
                   <span>Descargar PNG</span>
@@ -143,7 +147,9 @@ export function AdminQrPage() {
                   onClick={(e) => {
                     if (!urlValid) e.preventDefault();
                   }}
-                  className="btn-press hover-surface inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--text-primary)]"
+                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--text-primary)] ${
+                    urlValid ? 'btn-press hover-surface' : 'cursor-not-allowed opacity-40'
+                  }`}
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
                   <span>Descargar SVG</span>
@@ -153,7 +159,7 @@ export function AdminQrPage() {
                   type="button"
                   disabled={!urlValid}
                   onClick={() => window.print()}
-                  className="btn-press hover-surface inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--text-primary)] disabled:opacity-40"
+                  className="btn-press hover-surface inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Printer className="h-4 w-4" aria-hidden="true" />
                   <span>Imprimir cartel</span>
@@ -163,11 +169,11 @@ export function AdminQrPage() {
           )}
         </section>
 
-        <section className="flex flex-col items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-center lg:col-span-5">
-          <h2 className="text-lg font-bold text-[var(--text-primary)]">
+        <section className="flex flex-col items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-center lg:col-span-5 print:col-span-12 print:min-h-[80dvh] print:border-0 print:p-0">
+          <h2 className="text-lg font-bold text-[var(--text-primary)] print:text-2xl">
             Consulta de Inventario Patrimonial
           </h2>
-          <p className="mt-1 text-xs font-semibold text-[var(--brand-crimson)]">
+          <p className="mt-1 text-xs font-semibold text-[var(--brand-crimson)] print:text-sm">
             I.E. Bandera del Perú · UGEL Pisco
           </p>
 
@@ -188,10 +194,10 @@ export function AdminQrPage() {
             )}
           </div>
 
-          <p className="font-mono-code mt-3 max-w-full break-all text-xs text-[var(--text-secondary)]">
+          <p className="font-mono-code mt-3 max-w-full break-all text-xs text-[var(--text-secondary)] print:text-sm">
             {targetUrl}
           </p>
-          <p className="mt-2 text-xs text-[var(--text-secondary)]">
+          <p className="mt-2 max-w-sm text-xs text-[var(--text-secondary)] print:text-sm">
             Escanea desde tu teléfono en la red Wi-Fi del aula e ingresa el N° de orden o código patrimonial y el PIN.
           </p>
         </section>

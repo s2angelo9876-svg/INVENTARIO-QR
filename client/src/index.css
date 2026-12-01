@@ -159,6 +159,10 @@ dialog.lightbox-dialog::backdrop {
     transition: opacity 140ms ease;
   }
 
+  .animate-pulse {
+    animation: none;
+  }
+
   .btn-press:active:not(:disabled) {
     transform: none;
   }

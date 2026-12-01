@@ -19,6 +19,7 @@ export function PhotoLightbox({
 }: PhotoLightboxProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
 
   const isOpen = activeIndex !== null && images[activeIndex] !== undefined;
   const current = isOpen && activeIndex !== null ? images[activeIndex] : null;
@@ -28,10 +29,13 @@ export function PhotoLightbox({
     if (!dialog) return;
 
     if (isOpen && !dialog.open) {
+      triggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       dialog.showModal();
       closeBtnRef.current?.focus();
     } else if (!isOpen && dialog.open) {
       dialog.close();
+      triggerRef.current?.focus();
+      triggerRef.current = null;
     }
   }, [isOpen]);
 
@@ -74,7 +78,7 @@ export function PhotoLightbox({
               type="button"
               onClick={onClose}
               aria-label="Cerrar visor"
-              className="btn-press hover-surface flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[var(--border-default)] text-[var(--text-primary)]"
+              className="btn-press hover-surface flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-[var(--border-default)] text-[var(--text-primary)]"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>

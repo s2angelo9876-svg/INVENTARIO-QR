@@ -6,6 +6,7 @@ import {
   ChevronRight,
   FileSpreadsheet,
   Image as ImageIcon,
+  Loader2,
   Search,
   X,
 } from 'lucide-react';
@@ -158,12 +159,19 @@ export function AdminItemsPage() {
         <span className="rounded-md border border-[#86EFAC] bg-[#DCFCE7] px-3 py-1.5 font-semibold text-[#14532D] tabular-nums">
           Completo 4/4: {data?.counts.complete ?? 0}
         </span>
+        {loading && data ? (
+          <span role="status" className="inline-flex items-center gap-1.5 px-2 text-xs font-medium text-[var(--text-secondary)]">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <span>Actualizando…</span>
+          </span>
+        ) : null}
       </div>
 
       <div className={selectedId ? 'grid grid-cols-1 gap-5 lg:grid-cols-12' : 'block'}>
         {/* Columna de lista y filtros */}
         <section
           aria-label="Lista de bienes"
+          aria-busy={loading}
           className={`${showListOnMobile ? 'block' : 'hidden lg:block'} ${
             selectedId ? 'lg:col-span-6 xl:col-span-7' : ''
           } space-y-3`}
@@ -185,14 +193,14 @@ export function AdminItemsPage() {
                   onChange={(e) => setQueryInput(e.target.value)}
                   placeholder="Ej. LAPTOP XO, 188, 050000021750…"
                   data-testid="items-search"
-                  className="w-full min-h-[44px] rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] py-2 pr-10 pl-9 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                  className="w-full min-h-[44px] rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] py-2 pr-12 pl-9 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
                 />
                 {queryInput ? (
                   <button
                     type="button"
                     onClick={() => setQueryInput('')}
                     aria-label="Limpiar búsqueda"
-                    className="btn-press hover-surface absolute right-1.5 flex h-8 w-8 items-center justify-center rounded text-[var(--text-secondary)]"
+                    className="btn-press hover-surface absolute right-0.5 flex h-11 w-11 items-center justify-center rounded-md text-[var(--text-secondary)]"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -269,13 +277,17 @@ export function AdminItemsPage() {
                 <ul className="divide-y divide-[var(--border-subtle)]">
                   {data.items.map((item) => {
                     const isSelected = selectedId === item.id;
+                    const metaSubtitle =
+                      [item.marca, item.modelo, item.serie ? `Serie: ${item.serie}` : '']
+                        .filter(Boolean)
+                        .join(' · ') || 'Sin detalles de marca/modelo';
                     return (
                       <li key={item.id}>
                         <Link
                           to={`/admin/items/${item.id}${querySuffix}`}
                           data-testid="item-row"
                           data-orden={item.orden}
-                          className={`flex items-start justify-between gap-3 px-4 py-3 text-left ${
+                          className={`flex min-h-[44px] items-start justify-between gap-3 px-4 py-3 text-left ${
                             isSelected
                               ? 'bg-[#EFF6FF]'
                               : 'hover-surface bg-[var(--bg-surface)]'
@@ -309,10 +321,11 @@ export function AdminItemsPage() {
                               <p className="mt-0.5 break-words text-sm font-semibold text-[var(--text-primary)]">
                                 {item.denominacion}
                               </p>
-                              <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">
-                                {[item.marca, item.modelo, item.serie ? `Serie: ${item.serie}` : '']
-                                  .filter(Boolean)
-                                  .join(' · ') || 'Sin detalles de marca/modelo'}
+                              <p
+                                title={metaSubtitle}
+                                className="mt-0.5 truncate text-xs text-[var(--text-secondary)]"
+                              >
+                                {metaSubtitle}
                               </p>
                             </div>
                           </div>
@@ -337,7 +350,7 @@ export function AdminItemsPage() {
                       type="button"
                       disabled={page <= 1}
                       onClick={() => updatePageParam(Math.max(1, page - 1))}
-                      className="btn-press hover-surface inline-flex min-h-[40px] items-center gap-1 rounded-md border border-[var(--border-default)] px-3 font-medium text-[var(--text-primary)] disabled:opacity-40"
+                      className="btn-press hover-surface inline-flex min-h-[44px] items-center gap-1 rounded-md border border-[var(--border-default)] px-3.5 font-medium text-[var(--text-primary)] disabled:opacity-40"
                     >
                       <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                       <span>Anterior</span>
@@ -346,7 +359,7 @@ export function AdminItemsPage() {
                       type="button"
                       disabled={page >= totalPages}
                       onClick={() => updatePageParam(Math.min(totalPages, page + 1))}
-                      className="btn-press hover-surface inline-flex min-h-[40px] items-center gap-1 rounded-md border border-[var(--border-default)] px-3 font-medium text-[var(--text-primary)] disabled:opacity-40"
+                      className="btn-press hover-surface inline-flex min-h-[44px] items-center gap-1 rounded-md border border-[var(--border-default)] px-3.5 font-medium text-[var(--text-primary)] disabled:opacity-40"
                     >
                       <span>Siguiente</span>
                       <ChevronRight className="h-4 w-4" aria-hidden="true" />

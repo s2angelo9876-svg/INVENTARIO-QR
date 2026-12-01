@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -15,23 +15,32 @@ import { PinInput } from '../components/ui/PinInput';
 export function AdminSettingsPage() {
   const [pin, setPin] = useState('');
   const [pinSaving, setPinSaving] = useState(false);
+  const [pinInvalid, setPinInvalid] = useState(false);
   const [pinStatus, setPinStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [showPasswords, setShowPasswords] = useState(false);
   const [passSaving, setPassSaving] = useState(false);
+  const [invalidPassField, setInvalidPassField] = useState<'current' | 'new' | null>(null);
   const [passStatus, setPassStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const pinRef = useRef<HTMLInputElement>(null);
+  const currentPassRef = useRef<HTMLInputElement>(null);
+  const newPassRef = useRef<HTMLInputElement>(null);
 
   const handlePinSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!/^\d{1,4}$/.test(pin)) {
       setPinStatus({ type: 'error', text: 'El PIN debe ser numérico de 1 a 4 dígitos.' });
+      setPinInvalid(true);
+      pinRef.current?.focus();
       return;
     }
 
     setPinSaving(true);
     setPinStatus(null);
+    setPinInvalid(false);
     try {
       await api.updatePin(pin);
       setPin('');
@@ -53,15 +62,20 @@ export function AdminSettingsPage() {
     e.preventDefault();
     if (!currentPassword) {
       setPassStatus({ type: 'error', text: 'Ingresa tu contraseña actual.' });
+      setInvalidPassField('current');
+      currentPassRef.current?.focus();
       return;
     }
     if (newPassword.length < 8) {
       setPassStatus({ type: 'error', text: 'La nueva contraseña debe tener al menos 8 caracteres.' });
+      setInvalidPassField('new');
+      newPassRef.current?.focus();
       return;
     }
 
     setPassSaving(true);
     setPassStatus(null);
+    setInvalidPassField(null);
     try {
       await api.updatePassword(currentPassword, newPassword);
       setCurrentPassword('');
@@ -72,10 +86,12 @@ export function AdminSettingsPage() {
       });
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
+        setInvalidPassField('current');
         setPassStatus({
           type: 'error',
           text: 'La contraseña actual no es correcta.',
         });
+        currentPassRef.current?.focus();
       } else {
         setPassStatus({
           type: 'error',
@@ -104,13 +120,20 @@ export function AdminSettingsPage() {
               id="settings-pin"
               label="Nuevo PIN (1 a 4 dígitos)"
               value={pin}
-              onChange={setPin}
+              onChange={(nextPin) => {
+                setPin(nextPin);
+                if (pinInvalid) setPinInvalid(false);
+              }}
               required
+              errorId={pinStatus?.type === 'error' ? 'settings-pin-feedback' : undefined}
+              ariaInvalid={pinInvalid}
+              inputRef={pinRef}
               testId="settings-pin"
             />
 
             {pinStatus ? (
               <div
+                id="settings-pin-feedback"
                 role={pinStatus.type === 'error' ? 'alert' : 'status'}
                 aria-live="polite"
                 className={`flex items-start gap-2 rounded-md border p-3 text-sm ${
@@ -183,7 +206,8 @@ export function AdminSettingsPage() {
             <button
               type="button"
               onClick={() => setShowPasswords((prev) => !prev)}
-              className="btn-press hover-surface inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)]"
+              aria-pressed={showPasswords}
+              className="btn-press hover-surface inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)]"
             >
               {showPasswords ? (
                 <>
@@ -205,12 +229,18 @@ export function AdminSettingsPage() {
                 Contraseña actual
               </label>
               <input
+                ref={currentPassRef}
                 id="current-password"
                 type={showPasswords ? 'text' : 'password'}
                 autoComplete="current-password"
                 required
+                aria-invalid={invalidPassField === 'current' || undefined}
+                aria-describedby={passStatus?.type === 'error' && invalidPassField === 'current' ? 'settings-pass-feedback' : undefined}
                 value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
+                onChange={(e) => {
+                  setCurrentPassword(e.target.value);
+                  if (invalidPassField === 'current') setInvalidPassField(null);
+                }}
                 placeholder="Contraseña actual…"
                 className="w-full min-h-[44px] rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
               />
@@ -221,13 +251,19 @@ export function AdminSettingsPage() {
                 Nueva contraseña (mín. 8 caracteres)
               </label>
               <input
+                ref={newPassRef}
                 id="new-password"
                 type={showPasswords ? 'text' : 'password'}
                 autoComplete="new-password"
                 required
                 minLength={8}
+                aria-invalid={invalidPassField === 'new' || undefined}
+                aria-describedby={passStatus?.type === 'error' && invalidPassField === 'new' ? 'settings-pass-feedback' : undefined}
                 value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
+                onChange={(e) => {
+                  setNewPassword(e.target.value);
+                  if (invalidPassField === 'new') setInvalidPassField(null);
+                }}
                 placeholder="Mínimo 8 caracteres…"
                 className="w-full min-h-[44px] rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
               />
@@ -235,6 +271,7 @@ export function AdminSettingsPage() {
 
             {passStatus ? (
               <div
+                id="settings-pass-feedback"
                 role={passStatus.type === 'error' ? 'alert' : 'status'}
                 aria-live="polite"
                 className={`sm:col-span-2 flex items-start gap-2 rounded-md border p-3 text-sm ${

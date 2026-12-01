@@ -36,6 +36,7 @@ export function ItemDetailPanel({ itemId, backHref, onItemMutated }: ItemDetailP
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [limitMsg, setLimitMsg] = useState<string | null>(null);
   const [busyImageId, setBusyImageId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const [editing, setEditing] = useState(false);
@@ -52,6 +53,7 @@ export function ItemDetailPanel({ itemId, backHref, onItemMutated }: ItemDetailP
     setLoadError(null);
     setPhotoError(null);
     setLimitMsg(null);
+    setConfirmDeleteId(null);
     setEditing(false);
     setSaveFeedback(null);
     setLightboxIndex(null);
@@ -92,6 +94,7 @@ export function ItemDetailPanel({ itemId, backHref, onItemMutated }: ItemDetailP
     if (cameraInputRef.current) cameraInputRef.current.value = '';
 
     setPhotoError(null);
+    setConfirmDeleteId(null);
 
     if (item.images.length + files.length > MAX_IMAGES) {
       setLimitMsg(
@@ -124,11 +127,17 @@ export function ItemDetailPanel({ itemId, backHref, onItemMutated }: ItemDetailP
     }
   };
 
-  const handleDeleteImage = async (imageId: string) => {
+  const handleDeleteClick = async (imageId: string) => {
     if (!item) return;
+    if (confirmDeleteId !== imageId) {
+      setConfirmDeleteId(imageId);
+      return;
+    }
+
     setBusyImageId(imageId);
     setPhotoError(null);
     setLimitMsg(null);
+    setConfirmDeleteId(null);
     try {
       await api.deleteItemImage(item.id, imageId);
       setItem((prev) => {
@@ -157,6 +166,7 @@ export function ItemDetailPanel({ itemId, backHref, onItemMutated }: ItemDetailP
     const orderedIds = reordered.map((img) => img.id);
 
     setBusyImageId(moved.id);
+    setConfirmDeleteId(null);
     setPhotoError(null);
     try {
       const res = await api.reorderItemImages(item.id, orderedIds);
@@ -224,7 +234,7 @@ export function ItemDetailPanel({ itemId, backHref, onItemMutated }: ItemDetailP
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             to={backHref}
-            className="btn-press hover-surface inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] lg:hidden"
+            className="btn-press hover-surface inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)] lg:hidden"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Volver al listado</span>
@@ -274,10 +284,10 @@ export function ItemDetailPanel({ itemId, backHref, onItemMutated }: ItemDetailP
         <div className="mt-3 flex flex-wrap gap-2.5">
           <label
             htmlFor="gallery-upload-input"
-            className={`btn-press inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md px-3.5 text-sm font-semibold ${
+            className={`btn-press inline-flex min-h-[44px] items-center gap-2 rounded-md px-3.5 text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus-ring)] ${
               isAtLimit || uploading
                 ? 'cursor-not-allowed bg-[var(--bg-surface-muted)] text-[var(--text-muted)]'
-                : 'hover-primary bg-[var(--brand-primary)] text-white'
+                : 'hover-primary cursor-pointer bg-[var(--brand-primary)] text-white'
             }`}
           >
             {uploading ? (
@@ -301,10 +311,10 @@ export function ItemDetailPanel({ itemId, backHref, onItemMutated }: ItemDetailP
 
           <label
             htmlFor="camera-upload-input"
-            className={`btn-press inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md border border-[var(--border-default)] px-3.5 text-sm font-semibold ${
+            className={`btn-press inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[var(--border-default)] px-3.5 text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus-ring)] ${
               isAtLimit || uploading
                 ? 'cursor-not-allowed bg-[var(--bg-surface-muted)] text-[var(--text-muted)]'
-                : 'hover-surface bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                : 'hover-surface cursor-pointer bg-[var(--bg-surface)] text-[var(--text-primary)]'
             }`}
           >
             <Camera className="h-4 w-4" aria-hidden="true" />
@@ -351,6 +361,7 @@ export function ItemDetailPanel({ itemId, backHref, onItemMutated }: ItemDetailP
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {item.images.map((img, idx) => {
               const isBusy = busyImageId === img.id;
+              const isConfirming = confirmDeleteId === img.id;
               return (
                 <div
                   key={img.id}
@@ -378,14 +389,14 @@ export function ItemDetailPanel({ itemId, backHref, onItemMutated }: ItemDetailP
                     </span>
                   </button>
 
-                  <div className="flex items-center justify-between gap-1 border-t border-[var(--border-subtle)] p-2">
-                    <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] p-2">
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
                         disabled={idx === 0 || isBusy}
                         onClick={() => handleMoveImage(idx, -1)}
                         aria-label={`Mover fotografía ${idx + 1} antes`}
-                        className="btn-press hover-surface flex h-10 w-10 items-center justify-center rounded-md border border-[var(--border-default)] text-[var(--text-primary)] disabled:opacity-35"
+                        className="btn-press hover-surface flex h-11 w-11 items-center justify-center rounded-md border border-[var(--border-default)] text-[var(--text-primary)] disabled:opacity-35"
                       >
                         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -394,23 +405,43 @@ export function ItemDetailPanel({ itemId, backHref, onItemMutated }: ItemDetailP
                         disabled={idx === item.images.length - 1 || isBusy}
                         onClick={() => handleMoveImage(idx, 1)}
                         aria-label={`Mover fotografía ${idx + 1} después`}
-                        className="btn-press hover-surface flex h-10 w-10 items-center justify-center rounded-md border border-[var(--border-default)] text-[var(--text-primary)] disabled:opacity-35"
+                        className="btn-press hover-surface flex h-11 w-11 items-center justify-center rounded-md border border-[var(--border-default)] text-[var(--text-primary)] disabled:opacity-35"
                       >
                         <ArrowRight className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
 
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => handleDeleteImage(img.id)}
-                      aria-label={`Eliminar fotografía ${idx + 1}`}
-                      data-testid="image-delete"
-                      className="btn-press inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[#FCA5A5] bg-[#FEE2E2] px-3 text-xs font-semibold text-[#991B1B] disabled:opacity-50"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Eliminar</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      {isConfirming ? (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="btn-press hover-surface inline-flex min-h-[44px] items-center rounded-md border border-[var(--border-default)] px-2.5 text-xs font-medium text-[var(--text-secondary)]"
+                        >
+                          Cancelar
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleDeleteClick(img.id)}
+                        aria-label={
+                          isConfirming
+                            ? `Confirmar eliminación de fotografía ${idx + 1}`
+                            : `Eliminar fotografía ${idx + 1}`
+                        }
+                        data-testid="image-delete"
+                        className={`btn-press inline-flex min-h-[44px] items-center gap-1.5 rounded-md border px-3 text-xs font-semibold disabled:opacity-50 ${
+                          isConfirming
+                            ? 'border-[#B91C1C] bg-[#B91C1C] text-white'
+                            : 'border-[#FCA5A5] bg-[#FEE2E2] text-[#991B1B]'
+                        }`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{isConfirming ? 'Confirmar' : 'Eliminar'}</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -436,7 +467,7 @@ export function ItemDetailPanel({ itemId, backHref, onItemMutated }: ItemDetailP
                 setEditing(true);
                 setSaveFeedback(null);
               }}
-              className="btn-press hover-surface inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)]"
+              className="btn-press hover-surface inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)]"
             >
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Editar campos</span>
@@ -445,7 +476,7 @@ export function ItemDetailPanel({ itemId, backHref, onItemMutated }: ItemDetailP
             <button
               type="button"
               onClick={() => setEditing(false)}
-              className="btn-press hover-surface inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-secondary)]"
+              className="btn-press hover-surface inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-secondary)]"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Cancelar</span>

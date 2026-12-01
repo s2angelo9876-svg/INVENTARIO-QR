@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   FileSpreadsheet,
@@ -16,6 +16,7 @@ import { InstitutionalMark } from './InstitutionalMark';
 interface AdminLayoutProps {
   children: ReactNode;
   title: string;
+  printHideTitle?: boolean;
 }
 
 const navItems = [
@@ -25,11 +26,12 @@ const navItems = [
   { to: '/admin/ajustes', label: 'Ajustes', icon: Settings, end: false },
 ];
 
-export function AdminLayout({ children, title }: AdminLayoutProps) {
+export function AdminLayout({ children, title, printHideTitle = false }: AdminLayoutProps) {
   const navigate = useNavigate();
   const [authState, setAuthState] = useState<'checking' | 'authenticated' | 'error'>('checking');
   const [authError, setAuthError] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -59,6 +61,18 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
       active = false;
     };
   }, [navigate]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen]);
 
   const handleLogout = async () => {
     try {
@@ -116,14 +130,14 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--bg-canvas)]">
-      <a href="#main-content" className="skip-link">
+      <a href="#main-content" className="skip-link print:hidden">
         Saltar al contenido principal
       </a>
 
-      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] pt-[env(safe-area-inset-top)] print:hidden">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <Link to="/admin" className="flex min-w-0 items-center gap-2.5 rounded-md">
+            <Link to="/admin" className="flex min-h-[44px] min-w-0 items-center gap-2.5 rounded-md">
               <InstitutionalMark className="h-8 w-8 shrink-0" />
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-[var(--text-primary)]">
@@ -145,7 +159,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `btn-press inline-flex min-h-[40px] items-center gap-2 rounded-md px-3 text-sm font-medium ${
+                    `btn-press inline-flex min-h-[44px] items-center gap-2 rounded-md px-3 text-sm font-medium ${
                       isActive
                         ? 'bg-[var(--brand-primary)] text-white'
                         : 'hover-surface text-[var(--text-secondary)]'
@@ -162,7 +176,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
           <div className="hidden items-center gap-2 md:flex">
             <Link
               to="/"
-              className="btn-press hover-surface inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[var(--border-default)] px-3 text-sm font-medium text-[var(--text-primary)]"
+              className="btn-press hover-surface inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border-default)] px-3 text-sm font-medium text-[var(--text-primary)]"
             >
               <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Consulta pública</span>
@@ -170,7 +184,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
             <button
               type="button"
               onClick={handleLogout}
-              className="btn-press hover-surface inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[var(--border-default)] px-3 text-sm font-medium text-[var(--text-secondary)]"
+              className="btn-press hover-surface inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border-default)] px-3 text-sm font-medium text-[var(--text-secondary)]"
             >
               <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Salir</span>
@@ -178,6 +192,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
           </div>
 
           <button
+            ref={menuButtonRef}
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
@@ -236,11 +251,18 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
         ) : null}
       </header>
 
-      <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-6">
-        <h1 className="text-balance text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl">
+      <main
+        id="main-content"
+        className="mx-auto w-full max-w-7xl flex-1 scroll-mt-20 px-4 py-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-6 print:p-0"
+      >
+        <h1
+          className={`text-balance text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl ${
+            printHideTitle ? 'print:hidden' : ''
+          }`}
+        >
           {title}
         </h1>
-        <div className="mt-4">{children}</div>
+        <div className="mt-4 print:mt-0">{children}</div>
       </main>
     </div>
   );

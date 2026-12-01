@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, Lock } from 'lucide-react';
 import { ApiError, api } from '../lib/api';
@@ -14,6 +14,9 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [invalidPassword, setInvalidPassword] = useState(false);
+
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -50,11 +53,14 @@ export function LoginPage() {
     e.preventDefault();
     if (!password) {
       setError('Ingresa la contraseña de administrador.');
+      setInvalidPassword(true);
+      passwordRef.current?.focus();
       return;
     }
 
     setIsSubmitting(true);
     setError(null);
+    setInvalidPassword(false);
 
     try {
       await api.adminLogin(password);
@@ -62,7 +68,9 @@ export function LoginPage() {
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 401) {
+          setInvalidPassword(true);
           setError('Contraseña incorrecta. Verifica e intenta nuevamente.');
+          passwordRef.current?.focus();
         } else if (err.status === 429) {
           setError('Demasiados intentos de acceso. Espera unos minutos antes de reintentar.');
         } else {
@@ -130,13 +138,19 @@ export function LoginPage() {
                   </label>
                   <div className="relative flex items-center">
                     <input
+                      ref={passwordRef}
                       id="admin-password"
                       name="password"
                       type={showPassword ? 'text' : 'password'}
                       autoComplete="current-password"
                       required
+                      aria-invalid={invalidPassword || undefined}
+                      aria-describedby={error && invalidPassword ? 'login-error-msg' : undefined}
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        if (invalidPassword) setInvalidPassword(false);
+                      }}
                       placeholder="Ingresa tu contraseña…"
                       data-testid="admin-password"
                       className="w-full min-h-[44px] rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2.5 pr-12 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
@@ -146,7 +160,7 @@ export function LoginPage() {
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                       aria-pressed={showPassword}
-                      className="btn-press hover-surface absolute right-1.5 flex h-9 w-9 items-center justify-center rounded-md text-[var(--text-secondary)]"
+                      className="btn-press hover-surface absolute right-0.5 flex h-11 w-11 items-center justify-center rounded-md text-[var(--text-secondary)]"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                     </button>
@@ -155,6 +169,7 @@ export function LoginPage() {
 
                 {error ? (
                   <div
+                    id="login-error-msg"
                     role="alert"
                     aria-live="polite"
                     className="flex items-start gap-2.5 rounded-md border border-[#FCA5A5] bg-[#FEE2E2] p-3.5 text-sm text-[#991B1B]"
@@ -188,7 +203,7 @@ export function LoginPage() {
         </section>
 
         <div className="mt-4 text-center">
-          <Link to="/" className="text-sm font-medium text-[var(--text-secondary)] underline">
+          <Link to="/" className="inline-flex min-h-[44px] items-center px-3 text-sm font-medium text-[var(--text-secondary)] underline">
             Volver a consulta pública
           </Link>
         </div>

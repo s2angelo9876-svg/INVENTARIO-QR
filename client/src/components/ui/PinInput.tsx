@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 
 interface PinInputProps {
@@ -12,6 +12,8 @@ interface PinInputProps {
   disabled?: boolean;
   helperText?: string;
   errorId?: string;
+  ariaInvalid?: boolean;
+  inputRef?: Ref<HTMLInputElement>;
   testId?: string;
 }
 
@@ -26,6 +28,8 @@ export function PinInput({
   disabled = false,
   helperText,
   errorId,
+  ariaInvalid = false,
+  inputRef,
   testId,
 }: PinInputProps) {
   const [visible, setVisible] = useState(false);
@@ -45,6 +49,7 @@ export function PinInput({
       </label>
       <div className="relative flex items-center">
         <input
+          ref={inputRef}
           id={id}
           name={name}
           type={visible ? 'text' : 'password'}
@@ -58,6 +63,7 @@ export function PinInput({
           enterKeyHint="done"
           required={required}
           disabled={disabled}
+          aria-invalid={ariaInvalid || undefined}
           value={value}
           onChange={handleChange}
           placeholder={placeholder}
@@ -71,7 +77,7 @@ export function PinInput({
           aria-label={visible ? 'Ocultar PIN' : 'Mostrar PIN'}
           aria-pressed={visible}
           disabled={disabled}
-          className="btn-press hover-surface absolute right-1.5 flex h-9 w-9 items-center justify-center rounded-md text-[var(--text-secondary)] disabled:opacity-50"
+          className="btn-press hover-surface absolute right-0.5 flex h-11 w-11 items-center justify-center rounded-md text-[var(--text-secondary)] disabled:opacity-50"
         >
           {visible ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
         </button>

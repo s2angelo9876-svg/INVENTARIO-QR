@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react';
 import { ApiError, api } from '../lib/api';
@@ -15,6 +15,10 @@ export function SetupPage() {
   const [pin, setPin] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [invalidField, setInvalidField] = useState<'password' | 'pin' | null>(null);
+
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const pinRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -41,15 +45,20 @@ export function SetupPage() {
     e.preventDefault();
     if (password.length < 8) {
       setError('La contraseña de administrador debe tener al menos 8 caracteres.');
+      setInvalidField('password');
+      passwordRef.current?.focus();
       return;
     }
     if (!/^\d{1,4}$/.test(pin)) {
       setError('El PIN público debe ser numérico de 1 a 4 dígitos.');
+      setInvalidField('pin');
+      pinRef.current?.focus();
       return;
     }
 
     setIsSubmitting(true);
     setError(null);
+    setInvalidField(null);
 
     try {
       await api.submitSetup({ adminPassword: password, pin });
@@ -136,14 +145,20 @@ export function SetupPage() {
                   </label>
                   <div className="relative flex items-center">
                     <input
+                      ref={passwordRef}
                       id="setup-password"
                       name="adminPassword"
                       type={showPassword ? 'text' : 'password'}
                       autoComplete="new-password"
                       required
                       minLength={8}
+                      aria-invalid={invalidField === 'password' || undefined}
+                      aria-describedby={error && invalidField === 'password' ? 'setup-error-msg' : undefined}
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        if (invalidField === 'password') setInvalidField(null);
+                      }}
                       placeholder="Mínimo 8 caracteres…"
                       data-testid="setup-password"
                       className="w-full min-h-[44px] rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2.5 pr-12 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
@@ -153,7 +168,7 @@ export function SetupPage() {
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                       aria-pressed={showPassword}
-                      className="btn-press hover-surface absolute right-1.5 flex h-9 w-9 items-center justify-center rounded-md text-[var(--text-secondary)]"
+                      className="btn-press hover-surface absolute right-0.5 flex h-11 w-11 items-center justify-center rounded-md text-[var(--text-secondary)]"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                     </button>
@@ -167,14 +182,21 @@ export function SetupPage() {
                   id="setup-pin"
                   label="PIN de consulta pública (1 a 4 dígitos)"
                   value={pin}
-                  onChange={setPin}
+                  onChange={(nextPin) => {
+                    setPin(nextPin);
+                    if (invalidField === 'pin') setInvalidField(null);
+                  }}
                   required
                   helperText="Código numérico corto que usarán los usuarios al escanear el QR."
+                  errorId={error && invalidField === 'pin' ? 'setup-error-msg' : undefined}
+                  ariaInvalid={invalidField === 'pin'}
+                  inputRef={pinRef}
                   testId="setup-pin"
                 />
 
                 {error ? (
                   <div
+                    id="setup-error-msg"
                     role="alert"
                     aria-live="polite"
                     className="flex items-start gap-2.5 rounded-md border border-[#FCA5A5] bg-[#FEE2E2] p-3.5 text-sm text-[#991B1B]"
@@ -205,7 +227,7 @@ export function SetupPage() {
         </section>
 
         <div className="mt-4 text-center">
-          <Link to="/" className="text-sm font-medium text-[var(--text-secondary)] underline">
+          <Link to="/" className="inline-flex min-h-[44px] items-center px-3 text-sm font-medium text-[var(--text-secondary)] underline">
             Volver a consulta pública
           </Link>
         </div>

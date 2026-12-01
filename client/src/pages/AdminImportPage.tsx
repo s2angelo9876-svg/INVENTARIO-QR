@@ -101,7 +101,7 @@ export function AdminImportPage() {
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <label
               htmlFor="import-file"
-              className="btn-press hover-primary inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md bg-[var(--brand-primary)] px-4 text-sm font-semibold text-white"
+              className="btn-press hover-primary inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md bg-[var(--brand-primary)] px-4 text-sm font-semibold text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus-ring)]"
             >
               <Upload className="h-4 w-4" aria-hidden="true" />
               <span>{selectedFile ? 'Cambiar archivo Excel' : 'Seleccionar archivo .xlsx'}</span>
@@ -116,8 +116,8 @@ export function AdminImportPage() {
             </label>
 
             {selectedFile ? (
-              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-                <FileSpreadsheet className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />
+              <span className="inline-flex min-w-0 items-center gap-1.5 text-sm font-medium text-[var(--text-primary)]">
+                <FileSpreadsheet className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
                 <span className="break-all">{selectedFile.name}</span>
               </span>
             ) : null}
@@ -236,9 +236,9 @@ export function AdminImportPage() {
                 </h3>
                 <dl className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {preview.general.map((g) => (
-                    <div key={g.label}>
+                    <div key={g.label} className="min-w-0">
                       <dt className="text-xs text-[var(--text-secondary)]">{g.label}</dt>
-                      <dd className="text-sm font-semibold text-[var(--text-primary)]">{g.value}</dd>
+                      <dd className="min-w-0 break-words text-sm font-semibold text-[var(--text-primary)]">{g.value}</dd>
                     </div>
                   ))}
                 </dl>
@@ -250,25 +250,31 @@ export function AdminImportPage() {
                 <table className="w-full border-collapse text-left text-sm">
                   <thead className="bg-[var(--bg-surface-muted)] text-xs font-semibold text-[var(--text-secondary)] uppercase">
                     <tr>
-                      <th className="px-3 py-2.5">Orden</th>
-                      <th className="px-3 py-2.5">Código patrimonial</th>
-                      <th className="px-3 py-2.5">Denominación</th>
-                      <th className="px-3 py-2.5">Marca / Modelo</th>
-                      <th className="px-3 py-2.5">Estado</th>
+                      <th className="whitespace-nowrap px-3 py-2.5">Orden</th>
+                      <th className="whitespace-nowrap px-3 py-2.5">Código patrimonial</th>
+                      <th className="min-w-[190px] px-3 py-2.5">Denominación</th>
+                      <th className="min-w-[140px] px-3 py-2.5">Marca / Modelo</th>
+                      <th className="whitespace-nowrap px-3 py-2.5">Estado</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-subtle)]">
                     {preview.sample.map((row) => (
                       <tr key={row.id || row.orden}>
-                        <td className="font-mono-code px-3 py-2 font-semibold">{row.orden}</td>
-                        <td className="font-mono-code px-3 py-2 text-[var(--text-secondary)]">
+                        <td className="font-mono-code whitespace-nowrap px-3 py-2 font-semibold tabular-nums">
+                          {row.orden}
+                        </td>
+                        <td className="font-mono-code whitespace-nowrap px-3 py-2 text-[var(--text-secondary)] tabular-nums">
                           {row.codigoPatrimonial || '—'}
                         </td>
-                        <td className="px-3 py-2 font-medium text-[var(--text-primary)]">{row.denominacion}</td>
-                        <td className="px-3 py-2 text-[var(--text-secondary)]">
+                        <td className="min-w-[190px] px-3 py-2 font-medium text-[var(--text-primary)]">
+                          {row.denominacion}
+                        </td>
+                        <td className="min-w-[140px] px-3 py-2 text-[var(--text-secondary)]">
                           {[row.marca, row.modelo].filter(Boolean).join(' ') || '—'}
                         </td>
-                        <td className="px-3 py-2 text-[var(--text-secondary)]">{row.estado || '—'}</td>
+                        <td className="whitespace-nowrap px-3 py-2 text-[var(--text-secondary)]">
+                          {row.estado || '—'}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
