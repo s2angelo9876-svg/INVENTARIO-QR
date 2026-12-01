@@ -27,6 +27,7 @@ export async function waitForImagesLoaded(
   await expect(items).toHaveCount(expectedCount);
   for (let i = 0; i < expectedCount; i += 1) {
     const item = items.nth(i);
+    await item.scrollIntoViewIfNeeded();
     await expect(item).toBeVisible();
     await expect
       .poll(async () =>
