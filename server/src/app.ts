@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import cookieParser from 'cookie-parser';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
@@ -48,6 +50,28 @@ export function createApp(options: AppOptions): AppContext {
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'NO_ENCONTRADO', message: 'Ruta de API no encontrada' });
   });
+
+  if (options.clientDistDir) {
+    const distDir = path.resolve(options.clientDistDir);
+    const indexHtmlPath = path.join(distDir, 'index.html');
+    if (fs.existsSync(indexHtmlPath)) {
+      app.use(
+        express.static(distDir, {
+          index: 'index.html',
+          maxAge: '1h',
+          setHeaders: (res, filePath) => {
+            if (path.basename(filePath) === 'index.html') {
+              res.setHeader('Cache-Control', 'no-cache');
+            }
+          },
+        })
+      );
+      app.get(/^(?!\/api(?:\/|$)).*/, (_req, res) => {
+        res.setHeader('Cache-Control', 'no-cache');
+        res.sendFile(indexHtmlPath);
+      });
+    }
+  }
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof multer.MulterError) {
