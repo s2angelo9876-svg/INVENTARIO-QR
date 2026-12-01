@@ -1,0 +1,72 @@
+import { Router } from 'express';
+import { verifySecret } from '../auth/crypto.js';
+import {
+  ADMIN_COOKIE,
+  ADMIN_SESSION_TTL_MS,
+  SESSION_COOKIE_OPTIONS,
+  createRateLimiter,
+  createRequireSession,
+} from '../auth/middleware.js';
+import type { AppDatabase } from '../db/database.js';
+import { defaultGetClientIp } from '../utils/network.js';
+
+const MAX_PASSWORD_LEN = 128;
+
+export function createAdminRouter(db: AppDatabase): Router {
+  const router = Router();
+
+  const loginLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    skipSuccessfulRequests: true,
+    getClientIp: defaultGetClientIp,
+  });
+
+  router.post('/login', loginLimiter, async (req, res, next) => {
+    try {
+      const { password } = (req.body ?? {}) as { password?: unknown };
+      if (typeof password !== 'string' || password.length === 0 || password.length > MAX_PASSWORD_LEN) {
+        res.status(401).json({
+          error: 'CREDENCIALES_INVALIDAS',
+          message: 'Contraseña incorrecta',
+        });
+        return;
+      }
+
+      const storedHash = db.getSetting('admin_password_hash');
+      if (!storedHash || !(await verifySecret(password, storedHash))) {
+        res.status(401).json({
+          error: 'CREDENCIALES_INVALIDAS',
+          message: 'Contraseña incorrecta',
+        });
+        return;
+      }
+
+      const token = db.createSession('admin', ADMIN_SESSION_TTL_MS);
+      res.cookie(ADMIN_COOKIE, token, {
+        ...SESSION_COOKIE_OPTIONS,
+        maxAge: ADMIN_SESSION_TTL_MS,
+      });
+      res.status(204).end();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  const requireAdmin = createRequireSession(db, ADMIN_COOKIE, ['admin']);
+  router.use(requireAdmin);
+
+  router.post('/logout', (req, res) => {
+    const token =
+      typeof req.cookies?.[ADMIN_COOKIE] === 'string' ? req.cookies[ADMIN_COOKIE] : undefined;
+    db.deleteSession(token);
+    res.clearCookie(ADMIN_COOKIE, SESSION_COOKIE_OPTIONS);
+    res.status(204).end();
+  });
+
+  router.get('/me', (_req, res) => {
+    res.json({ ok: true });
+  });
+
+  return router;
+}
