@@ -140,7 +140,7 @@ export function PublicLookupPage() {
               <p className="truncate text-sm font-bold text-[var(--text-primary)]">
                 I.E. {institutionText}
               </p>
-              <p className="truncate text-xs text-[var(--text-secondary)]">
+              <p className="text-xs leading-snug text-[var(--text-secondary)]">
                 {entityText}
               </p>
             </div>
