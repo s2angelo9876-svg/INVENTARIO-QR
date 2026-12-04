@@ -7,8 +7,9 @@ import {
   createRequireSession,
   getSessionCookieOptions,
 } from '../auth/middleware.js';
-import type { AppDatabase } from '../db/database.js';
+import type { DataStore } from '../db/types.js';
 import { ImportPreviewStore } from '../services/excelImporter.js';
+import type { ImageStorage } from '../services/imageStore.js';
 import { defaultGetClientIp } from '../utils/network.js';
 import { createAdminImportRouter } from './adminImport.js';
 import { createAdminItemsRouter } from './adminItems.js';
@@ -16,7 +17,11 @@ import { createAdminToolsRouter } from './adminTools.js';
 
 const MAX_PASSWORD_LEN = 128;
 
-export function createAdminRouter(db: AppDatabase, serverPort: number): Router {
+export function createAdminRouter(
+  db: DataStore,
+  imageStore: ImageStorage,
+  serverPort: number
+): Router {
   const router = Router();
   const previewStore = new ImportPreviewStore();
 
@@ -38,7 +43,7 @@ export function createAdminRouter(db: AppDatabase, serverPort: number): Router {
         return;
       }
 
-      const storedHash = db.getSetting('admin_password_hash');
+      const storedHash = await db.getSetting('admin_password_hash');
       if (!storedHash || !(await verifySecret(password, storedHash))) {
         res.status(401).json({
           error: 'CREDENCIALES_INVALIDAS',
@@ -47,7 +52,7 @@ export function createAdminRouter(db: AppDatabase, serverPort: number): Router {
         return;
       }
 
-      const token = db.createSession('admin', ADMIN_SESSION_TTL_MS);
+      const token = await db.createSession('admin', ADMIN_SESSION_TTL_MS);
       res.cookie(ADMIN_COOKIE, token, {
         ...getSessionCookieOptions(),
         maxAge: ADMIN_SESSION_TTL_MS,
@@ -61,12 +66,16 @@ export function createAdminRouter(db: AppDatabase, serverPort: number): Router {
   const requireAdmin = createRequireSession(db, ADMIN_COOKIE, ['admin']);
   router.use(requireAdmin);
 
-  router.post('/logout', (req, res) => {
-    const token =
-      typeof req.cookies?.[ADMIN_COOKIE] === 'string' ? req.cookies[ADMIN_COOKIE] : undefined;
-    db.deleteSession(token);
-    res.clearCookie(ADMIN_COOKIE, getSessionCookieOptions());
-    res.status(204).end();
+  router.post('/logout', async (req, res, next) => {
+    try {
+      const token =
+        typeof req.cookies?.[ADMIN_COOKIE] === 'string' ? req.cookies[ADMIN_COOKIE] : undefined;
+      await db.deleteSession(token);
+      res.clearCookie(ADMIN_COOKIE, getSessionCookieOptions());
+      res.status(204).end();
+    } catch (err) {
+      next(err);
+    }
   });
 
   router.get('/me', (_req, res) => {
@@ -74,7 +83,7 @@ export function createAdminRouter(db: AppDatabase, serverPort: number): Router {
   });
 
   router.use('/import', createAdminImportRouter(db, previewStore));
-  router.use('/items', createAdminItemsRouter(db));
+  router.use('/items', createAdminItemsRouter(db, imageStore));
   router.use('/', createAdminToolsRouter(db, serverPort));
 
   return router;

@@ -1,6 +1,6 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
-import type { AppDatabase, SessionType } from '../db/database.js';
+import type { DataStore, SessionType } from '../db/types.js';
 
 export const ADMIN_COOKIE = 'admin_session';
 export const PUBLIC_COOKIE = 'pub_session';
@@ -19,7 +19,8 @@ export function getSessionCookieOptions() {
   const secure =
     process.env.COOKIE_SECURE === 'true' ||
     process.env.COOKIE_SECURE === '1' ||
-    Boolean(process.env.RAILWAY_PUBLIC_DOMAIN);
+    Boolean(process.env.RAILWAY_PUBLIC_DOMAIN) ||
+    Boolean(process.env.RENDER_EXTERNAL_URL);
   return {
     httpOnly: true,
     sameSite: 'strict' as const,
@@ -29,18 +30,22 @@ export function getSessionCookieOptions() {
 }
 
 export function createRequireSession(
-  db: AppDatabase,
+  db: DataStore,
   cookieName: string,
   expectedTypes: SessionType[]
 ): RequestHandler {
-  return (req: Request, res: Response, next: NextFunction): void => {
-    const token =
-      typeof req.cookies?.[cookieName] === 'string' ? req.cookies[cookieName] : undefined;
-    if (!db.hasValidSession(token, expectedTypes)) {
-      res.status(401).json({ error: 'NO_AUTORIZADO', message: 'Sesión inválida o expirada' });
-      return;
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const token =
+        typeof req.cookies?.[cookieName] === 'string' ? req.cookies[cookieName] : undefined;
+      if (!(await db.hasValidSession(token, expectedTypes))) {
+        res.status(401).json({ error: 'NO_AUTORIZADO', message: 'Sesión inválida o expirada' });
+        return;
+      }
+      next();
+    } catch (err) {
+      next(err);
     }
-    next();
   };
 }
 

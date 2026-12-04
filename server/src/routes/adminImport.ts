@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
-import type { AppDatabase } from '../db/database.js';
+import type { DataStore } from '../db/types.js';
 import {
   ImportPreviewStore,
   ImportValidationError,
@@ -13,7 +13,7 @@ const uploadExcel = multer({
 });
 
 export function createAdminImportRouter(
-  db: AppDatabase,
+  db: DataStore,
   previewStore: ImportPreviewStore
 ): Router {
   const router = Router();
@@ -53,27 +53,31 @@ export function createAdminImportRouter(
     }
   });
 
-  router.post('/commit', (req, res) => {
-    const { importId } = (req.body ?? {}) as { importId?: unknown };
-    if (typeof importId !== 'string' || importId.trim().length === 0) {
-      res.status(400).json({
-        error: 'VALIDACION',
-        message: 'importId es obligatorio',
-      });
-      return;
-    }
+  router.post('/commit', async (req, res, next) => {
+    try {
+      const { importId } = (req.body ?? {}) as { importId?: unknown };
+      if (typeof importId !== 'string' || importId.trim().length === 0) {
+        res.status(400).json({
+          error: 'VALIDACION',
+          message: 'importId es obligatorio',
+        });
+        return;
+      }
 
-    const parsed = previewStore.get(importId);
-    if (!parsed) {
-      res.status(404).json({
-        error: 'VISTA_PREVIA_EXPIRADA',
-        message: 'Vista previa no encontrada o expirada',
-      });
-      return;
-    }
+      const parsed = previewStore.get(importId);
+      if (!parsed) {
+        res.status(404).json({
+          error: 'VISTA_PREVIA_EXPIRADA',
+          message: 'Vista previa no encontrada o expirada',
+        });
+        return;
+      }
 
-    const result = db.commitImport(parsed);
-    res.json(result);
+      const result = await db.commitImport(parsed);
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
   });
 
   return router;

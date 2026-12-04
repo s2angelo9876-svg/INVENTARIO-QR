@@ -1,5 +1,5 @@
 import ExcelJS from 'exceljs';
-import type { AppDatabase } from '../db/database.js';
+import type { DataStore } from '../db/types.js';
 
 function getPhotoStatusLabel(count: number): 'Pendiente' | 'Parcial' | 'Completo' {
   if (count === 0) return 'Pendiente';
@@ -7,9 +7,9 @@ function getPhotoStatusLabel(count: number): 'Pendiente' | 'Parcial' | 'Completo
   return 'Parcial';
 }
 
-export async function buildInventoryExportBuffer(db: AppDatabase): Promise<Buffer> {
-  const columns = db.getExportColumns();
-  const rows = db.listItemsForExport();
+export async function buildInventoryExportBuffer(db: DataStore): Promise<Buffer> {
+  const columns = await db.getExportColumns();
+  const rows = await db.listItemsForExport();
 
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Inventario');

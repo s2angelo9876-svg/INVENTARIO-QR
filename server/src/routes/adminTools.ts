@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import QRCode from 'qrcode';
 import { hashSecret, verifySecret } from '../auth/crypto.js';
-import type { AppDatabase } from '../db/database.js';
+import type { DataStore } from '../db/types.js';
 import { buildInventoryExportBuffer } from '../services/excelExporter.js';
 import { extractLanAddresses } from '../utils/network.js';
 
@@ -9,7 +9,7 @@ const PIN_REGEX = /^\d{1,4}$/;
 const MIN_PASSWORD_LEN = 8;
 const MAX_SECRET_LEN = 128;
 
-export function createAdminToolsRouter(db: AppDatabase, serverPort: number): Router {
+export function createAdminToolsRouter(db: DataStore, serverPort: number): Router {
   const router = Router();
 
   router.put('/settings/pin', async (req, res, next) => {
@@ -24,7 +24,7 @@ export function createAdminToolsRouter(db: AppDatabase, serverPort: number): Rou
       }
 
       const pinHash = await hashSecret(pin);
-      db.setSetting('pin_hash', pinHash);
+      await db.setSetting('pin_hash', pinHash);
       res.status(204).end();
     } catch (err) {
       next(err);
@@ -54,7 +54,7 @@ export function createAdminToolsRouter(db: AppDatabase, serverPort: number): Rou
         return;
       }
 
-      const storedHash = db.getSetting('admin_password_hash');
+      const storedHash = await db.getSetting('admin_password_hash');
       if (!storedHash || !(await verifySecret(currentPassword, storedHash))) {
         res.status(401).json({
           error: 'CREDENCIALES_INVALIDAS',
@@ -64,7 +64,7 @@ export function createAdminToolsRouter(db: AppDatabase, serverPort: number): Rou
       }
 
       const newHash = await hashSecret(newPassword);
-      db.setSetting('admin_password_hash', newHash);
+      await db.setSetting('admin_password_hash', newHash);
       res.status(204).end();
     } catch (err) {
       next(err);
@@ -73,9 +73,21 @@ export function createAdminToolsRouter(db: AppDatabase, serverPort: number): Rou
 
   router.get('/network', (_req, res) => {
     const publicUrlEnv = process.env.PUBLIC_URL?.trim();
+    const renderExternalUrl = process.env.RENDER_EXTERNAL_URL?.trim();
     const railwayDomain = process.env.RAILWAY_PUBLIC_DOMAIN?.trim();
     if (publicUrlEnv) {
       const normalized = publicUrlEnv.endsWith('/') ? publicUrlEnv : `${publicUrlEnv}/`;
+      res.json({
+        addresses: [],
+        port: serverPort,
+        suggestedUrl: normalized,
+      });
+      return;
+    }
+    if (renderExternalUrl) {
+      const normalized = renderExternalUrl.endsWith('/')
+        ? renderExternalUrl
+        : `${renderExternalUrl}/`;
       res.json({
         addresses: [],
         port: serverPort,

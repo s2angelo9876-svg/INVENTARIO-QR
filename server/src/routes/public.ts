@@ -6,13 +6,13 @@ import {
   createRateLimiter,
   getSessionCookieOptions,
 } from '../auth/middleware.js';
-import type { AppDatabase } from '../db/database.js';
+import type { DataStore } from '../db/types.js';
 import { defaultGetClientIp } from '../utils/network.js';
 
 const PIN_REGEX = /^\d{1,4}$/;
 const MAX_ITEM_QUERY_LEN = 64;
 
-export function createPublicRouter(db: AppDatabase): Router {
+export function createPublicRouter(db: DataStore): Router {
   const router = Router();
 
   const generalLookupLimiter = createRateLimiter({
@@ -30,8 +30,12 @@ export function createPublicRouter(db: AppDatabase): Router {
     getClientIp: defaultGetClientIp,
   });
 
-  router.get('/meta', (_req, res) => {
-    res.json(db.getPublicMeta());
+  router.get('/meta', async (_req, res, next) => {
+    try {
+      res.json(await db.getPublicMeta());
+    } catch (err) {
+      next(err);
+    }
   });
 
   router.post('/lookup', generalLookupLimiter, pinFailureLimiter, async (req, res, next) => {
@@ -55,7 +59,7 @@ export function createPublicRouter(db: AppDatabase): Router {
       }
 
       if (pin !== undefined) {
-        const storedPinHash = db.getSetting('pin_hash');
+        const storedPinHash = await db.getSetting('pin_hash');
         if (!storedPinHash || !(await verifySecret(pin, storedPinHash))) {
           res.status(401).json({
             error: 'PIN_INCORRECTO',
@@ -63,7 +67,7 @@ export function createPublicRouter(db: AppDatabase): Router {
           });
           return;
         }
-        const token = db.createSession('public', PUBLIC_SESSION_TTL_MS);
+        const token = await db.createSession('public', PUBLIC_SESSION_TTL_MS);
         res.cookie(PUBLIC_COOKIE, token, {
           ...getSessionCookieOptions(),
           maxAge: PUBLIC_SESSION_TTL_MS,
@@ -73,7 +77,7 @@ export function createPublicRouter(db: AppDatabase): Router {
           typeof req.cookies?.[PUBLIC_COOKIE] === 'string'
             ? req.cookies[PUBLIC_COOKIE]
             : undefined;
-        if (!db.hasValidSession(pubToken, ['public'])) {
+        if (!(await db.hasValidSession(pubToken, ['public']))) {
           res.status(401).json({
             error: 'PIN_INCORRECTO',
             message: 'Se requiere PIN válido',
@@ -82,7 +86,7 @@ export function createPublicRouter(db: AppDatabase): Router {
         }
       }
 
-      const found = db.findPublicItem(item);
+      const found = await db.findPublicItem(item);
       if (!found) {
         res.status(404).json({
           error: 'ITEM_NO_ENCONTRADO',
@@ -97,12 +101,16 @@ export function createPublicRouter(db: AppDatabase): Router {
     }
   });
 
-  router.post('/logout', (req, res) => {
-    const token =
-      typeof req.cookies?.[PUBLIC_COOKIE] === 'string' ? req.cookies[PUBLIC_COOKIE] : undefined;
-    db.deleteSession(token);
-    res.clearCookie(PUBLIC_COOKIE, getSessionCookieOptions());
-    res.status(204).end();
+  router.post('/logout', async (req, res, next) => {
+    try {
+      const token =
+        typeof req.cookies?.[PUBLIC_COOKIE] === 'string' ? req.cookies[PUBLIC_COOKIE] : undefined;
+      await db.deleteSession(token);
+      res.clearCookie(PUBLIC_COOKIE, getSessionCookieOptions());
+      res.status(204).end();
+    } catch (err) {
+      next(err);
+    }
   });
 
   return router;

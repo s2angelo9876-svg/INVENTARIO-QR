@@ -5,6 +5,7 @@ export interface ServerConfig {
   host: string;
   storageDir: string;
   clientDistDir: string;
+  databaseUrl?: string;
 }
 
 export function loadConfig(): ServerConfig {
@@ -16,6 +17,7 @@ export function loadConfig(): ServerConfig {
     ? path.resolve(process.env.STORAGE_DIR.trim())
     : defaultStorage;
   const clientDistDir = path.resolve(import.meta.dirname, '..', '..', 'client', 'dist');
+  const databaseUrl = process.env.DATABASE_URL?.trim() || undefined;
 
-  return { port, host, storageDir, clientDistDir };
+  return { port, host, storageDir, clientDistDir, databaseUrl };
 }

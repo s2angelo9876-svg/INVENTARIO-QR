@@ -13,9 +13,9 @@ import type {
   PublicMeta,
 } from '../types.js';
 import { buildSearchText, cleanMultilineCellValue, stripAccentsAndLower } from '../utils/text.js';
+import type { DataStore, PhotoFilter, SessionType } from './types.js';
 
-export type SessionType = 'admin' | 'public';
-export type PhotoFilter = 'all' | 'none' | 'partial' | 'complete';
+export type { DataStore, PhotoFilter, SessionType };
 
 export class ValidationError extends Error {
   constructor(message: string) {
@@ -76,7 +76,8 @@ function mapImageRow(row: ImageRow): ItemImageInfo {
   };
 }
 
-export class AppDatabase {
+export class AppDatabase implements DataStore {
+  public readonly engine = 'sqlite' as const;
   public readonly sqlite: DatabaseSync;
   public readonly storageDir: string;
 

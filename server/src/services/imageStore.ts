@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import fsPromises from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 
@@ -18,6 +19,13 @@ export interface ProcessedImage {
   id: string;
   full: Buffer;
   thumb: Buffer;
+}
+
+export interface ImageStorage {
+  readonly mode: 'local' | 'r2';
+  writeBatch(itemId: string, images: ProcessedImage[]): Promise<void>;
+  readImage(itemId: string, imageId: string, size: 'full' | 'thumb'): Promise<Buffer | null>;
+  deleteImage(itemId: string, imageId: string): Promise<void>;
 }
 
 export function assertSafePathSegment(segment: string): void {
@@ -135,4 +143,38 @@ export function deleteImageFiles(storageDir: string, itemId: string, imageId: st
   const thumbPath = resolveSafeItemImagePath(storageDir, itemId, imageId, 'thumb');
   fs.rmSync(fullPath, { force: true });
   fs.rmSync(thumbPath, { force: true });
+}
+
+export class LocalImageStore implements ImageStorage {
+  public readonly mode = 'local' as const;
+  private readonly storageDir: string;
+
+  constructor(storageDir: string) {
+    this.storageDir = storageDir;
+  }
+
+  public async writeBatch(itemId: string, images: ProcessedImage[]): Promise<void> {
+    writeProcessedImages(this.storageDir, itemId, images);
+  }
+
+  public async readImage(
+    itemId: string,
+    imageId: string,
+    size: 'full' | 'thumb'
+  ): Promise<Buffer | null> {
+    const filePath = resolveSafeItemImagePath(this.storageDir, itemId, imageId, size);
+    try {
+      return await fsPromises.readFile(filePath);
+    } catch (err: unknown) {
+      const code = (err as NodeJS.ErrnoException | undefined)?.code;
+      if (code === 'ENOENT') {
+        return null;
+      }
+      throw err;
+    }
+  }
+
+  public async deleteImage(itemId: string, imageId: string): Promise<void> {
+    deleteImageFiles(this.storageDir, itemId, imageId);
+  }
 }

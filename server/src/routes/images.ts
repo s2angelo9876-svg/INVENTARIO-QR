@@ -1,10 +1,9 @@
-import fs from 'node:fs/promises';
 import { Router } from 'express';
 import { ADMIN_COOKIE, PUBLIC_COOKIE } from '../auth/middleware.js';
-import type { AppDatabase } from '../db/database.js';
-import { assertSafePathSegment, resolveSafeItemImagePath } from '../services/imageStore.js';
+import type { DataStore } from '../db/types.js';
+import { type ImageStorage, assertSafePathSegment } from '../services/imageStore.js';
 
-export function createImagesRouter(db: AppDatabase): Router {
+export function createImagesRouter(db: DataStore, imageStore: ImageStorage): Router {
   const router = Router();
 
   router.get('/:imageId', async (req, res, next) => {
@@ -15,7 +14,8 @@ export function createImagesRouter(db: AppDatabase): Router {
         typeof req.cookies?.[PUBLIC_COOKIE] === 'string' ? req.cookies[PUBLIC_COOKIE] : undefined;
 
       const hasSession =
-        db.hasValidSession(adminToken, ['admin']) || db.hasValidSession(pubToken, ['public']);
+        (await db.hasValidSession(adminToken, ['admin'])) ||
+        (await db.hasValidSession(pubToken, ['public']));
       if (!hasSession) {
         res.status(401).json({ error: 'NO_AUTORIZADO', message: 'Sesión requerida' });
         return;
@@ -35,24 +35,21 @@ export function createImagesRouter(db: AppDatabase): Router {
         return;
       }
 
-      const owner = db.getImageOwner(imageId);
+      const owner = await db.getImageOwner(imageId);
       if (!owner) {
         res.status(404).json({ error: 'IMAGEN_NO_ENCONTRADA', message: 'Imagen no encontrada' });
         return;
       }
 
-      let filePath: string;
+      let data: Buffer | null;
       try {
-        filePath = resolveSafeItemImagePath(db.storageDir, owner.itemId, owner.id, rawSize);
+        data = await imageStore.readImage(owner.itemId, owner.id, rawSize);
       } catch {
         res.status(404).json({ error: 'IMAGEN_NO_ENCONTRADA', message: 'Imagen no encontrada' });
         return;
       }
 
-      let data: Buffer;
-      try {
-        data = await fs.readFile(filePath);
-      } catch {
+      if (!data) {
         res.status(404).json({ error: 'IMAGEN_NO_ENCONTRADA', message: 'Imagen no encontrada' });
         return;
       }

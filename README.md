@@ -45,6 +45,31 @@ El servidor escucha en `http://0.0.0.0:3000` (configurable mediante la variable 
 
 > **Recomendación de red:** Asigna una **IP local fija (reserva DHCP)** en tu router para la PC que ejecuta la aplicación, de modo que la dirección del código QR impreso no cambie al reiniciar el equipo.
 
+## Despliegue 100% Gratuito en la Nube (Render + Neon PostgreSQL + Cloudflare R2)
+
+Para tener acceso permanente 24/7 desde cualquier celular (incluso en vacaciones o durante auditorías sin depender de una PC encendida), la aplicación soporta almacenamiento cloud gratuito de forma nativa:
+
+- **Servidor Web:** Render (plan Free con `Dockerfile` y `render.yaml`).
+- **Base de Datos:** Neon PostgreSQL (plan Free, 0.5 GB, se despierta automáticamente ante cada consulta sin pausarse cada 7 días).
+- **Fotografías Privadas:** Cloudflare R2 (plan Free, 10 GB/mes y sin cobros por transferencia). Las fotos WebP (máx. 1600 px y miniatura 400 px) permanecen en un bucket **privado** y se sirven únicamente a través de `/api/images/:imageId` tras validar el PIN o la sesión de administrador.
+
+> Si `DATABASE_URL` y las variables `R2_*` no están configuradas, el servidor continúa operando automáticamente en modo local con SQLite y disco local.
+
+### Pasos de despliegue
+1. **Crear base de datos en Neon (`https://neon.tech`):**
+   - Crea un proyecto gratuito y copia la cadena de conexión **Pooled** (`DATABASE_URL`, terminada en `?sslmode=require`).
+2. **Preparar bucket en Cloudflare R2:**
+   - Crea un bucket privado (ej. `inventario-qr-fotos`) sin acceso público.
+   - En **R2 → Manage R2 API Tokens**, genera un token con permisos **Object Read & Write** para ese bucket y anota `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY`.
+3. **Subir el repositorio a GitHub** (sin incluir `.env`, `server/storage` ni `data/*.xlsx`).
+4. **Desplegar en Render (`https://render.com`):**
+   - Selecciona **New → Blueprint** (detecta `render.yaml` automáticamente) o **New → Web Service** eligiendo runtime **Docker**.
+   - Configura las variables secretas listadas en `.env.example`: `DATABASE_URL`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` y `R2_BUCKET_NAME`.
+   - Render inyecta `RENDER=true`, `RENDER_EXTERNAL_URL` y `PORT` automáticamente.
+5. **Primer uso en la nube:**
+   - Abre `https://<tu-servicio>.onrender.com/admin/setup`, define la contraseña de administrador y el PIN de consulta (el endpoint queda bloqueado automáticamente tras el primer uso).
+   - Inicia sesión en `/admin/login`, importa `data/MI_INVENTARIO_2025-DICIEMBRE.xlsx` desde `/admin/importar` y descarga el cartel QR definitivo en `/admin/qr`.
+
 ## Pruebas
 ```powershell
 npm --prefix server test

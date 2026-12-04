@@ -4,25 +4,40 @@ import cookieParser from 'cookie-parser';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
 import { AppDatabase } from './db/database.js';
+import { PostgresDatabase } from './db/postgresDatabase.js';
+import type { DataStore } from './db/types.js';
 import { createAdminRouter } from './routes/adminAuth.js';
 import { createImagesRouter } from './routes/images.js';
 import { createPublicRouter } from './routes/public.js';
 import { createSetupRouter } from './routes/setup.js';
+import type { ImageStorage } from './services/imageStore.js';
+import { createImageStorage } from './services/r2ImageStore.js';
 
 export interface AppOptions {
   storageDir: string;
   clientDistDir?: string;
   port?: number;
+  databaseUrl?: string;
+  db?: DataStore;
+  imageStore?: ImageStorage;
 }
 
 export interface AppContext {
   app: Express;
-  db: AppDatabase;
-  close: () => void;
+  db: DataStore;
+  imageStore: ImageStorage;
+  close: () => Promise<void> | void;
 }
 
 export function createApp(options: AppOptions): AppContext {
-  const db = new AppDatabase(options.storageDir);
+  const databaseUrl = options.databaseUrl ?? process.env.DATABASE_URL?.trim();
+  const db: DataStore =
+    options.db ??
+    (databaseUrl
+      ? new PostgresDatabase(databaseUrl, options.storageDir)
+      : new AppDatabase(options.storageDir));
+  const imageStore: ImageStorage =
+    options.imageStore ?? createImageStorage(options.storageDir);
   const parsedPort = Number.parseInt(process.env.PORT ?? '3000', 10);
   const serverPort = options.port ?? (Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 3000);
   const app = express();
@@ -30,7 +45,8 @@ export function createApp(options: AppOptions): AppContext {
   const trustProxy =
     process.env.TRUST_PROXY === '1' ||
     process.env.TRUST_PROXY === 'true' ||
-    Boolean(process.env.RAILWAY_ENVIRONMENT);
+    Boolean(process.env.RAILWAY_ENVIRONMENT) ||
+    Boolean(process.env.RENDER);
   if (trustProxy) {
     app.set('trust proxy', 1);
   }
@@ -52,8 +68,8 @@ export function createApp(options: AppOptions): AppContext {
 
   app.use('/api/setup', createSetupRouter(db));
   app.use('/api/public', createPublicRouter(db));
-  app.use('/api/images', createImagesRouter(db));
-  app.use('/api/admin', createAdminRouter(db, serverPort));
+  app.use('/api/images', createImagesRouter(db, imageStore));
+  app.use('/api/admin', createAdminRouter(db, imageStore, serverPort));
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'NO_ENCONTRADO', message: 'Ruta de API no encontrada' });
@@ -115,6 +131,7 @@ export function createApp(options: AppOptions): AppContext {
   return {
     app,
     db,
+    imageStore,
     close: () => db.close(),
   };
 }
