@@ -2,6 +2,9 @@ node_modules/
 dist/
 server/storage/
 *.db
+.env
+.env.local
 test-results/
 playwright-report/
 data/*.xlsx
+docs/*.docx
