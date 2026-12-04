@@ -52,10 +52,10 @@ export function AdminQrPage() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <section className="space-y-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 lg:col-span-7 print:hidden">
           <h2 className="text-base font-semibold text-[var(--text-primary)]">
-            Dirección de red local (Wi-Fi)
+            Dirección pública o de red local
           </h2>
           <p className="text-sm text-[var(--text-secondary)]">
-            Un solo código QR sirve para consultar todos los bienes del aula. Los dispositivos deben estar conectados a la misma red Wi-Fi.
+            Un solo código QR sirve para consultar todos los bienes del aula desde cualquier celular con acceso a esta dirección.
           </p>
 
           {loading ? (
@@ -198,7 +198,7 @@ export function AdminQrPage() {
             {targetUrl}
           </p>
           <p className="mt-2 max-w-sm text-xs text-[var(--text-secondary)] print:text-sm">
-            Escanea desde tu teléfono en la red Wi-Fi del aula e ingresa el N° de orden o código patrimonial y el PIN.
+            Escanea el código QR desde tu teléfono e ingresa el N° de orden o código patrimonial junto con el PIN.
           </p>
         </section>
       </div>

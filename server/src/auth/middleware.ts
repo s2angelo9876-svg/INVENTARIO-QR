@@ -15,6 +15,19 @@ export const SESSION_COOKIE_OPTIONS = {
   path: '/',
 };
 
+export function getSessionCookieOptions() {
+  const secure =
+    process.env.COOKIE_SECURE === 'true' ||
+    process.env.COOKIE_SECURE === '1' ||
+    Boolean(process.env.RAILWAY_PUBLIC_DOMAIN);
+  return {
+    httpOnly: true,
+    sameSite: 'strict' as const,
+    secure,
+    path: '/',
+  };
+}
+
 export function createRequireSession(
   db: AppDatabase,
   cookieName: string,

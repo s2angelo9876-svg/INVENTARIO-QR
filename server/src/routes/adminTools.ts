@@ -72,6 +72,25 @@ export function createAdminToolsRouter(db: AppDatabase, serverPort: number): Rou
   });
 
   router.get('/network', (_req, res) => {
+    const publicUrlEnv = process.env.PUBLIC_URL?.trim();
+    const railwayDomain = process.env.RAILWAY_PUBLIC_DOMAIN?.trim();
+    if (publicUrlEnv) {
+      const normalized = publicUrlEnv.endsWith('/') ? publicUrlEnv : `${publicUrlEnv}/`;
+      res.json({
+        addresses: [],
+        port: serverPort,
+        suggestedUrl: normalized,
+      });
+      return;
+    }
+    if (railwayDomain) {
+      res.json({
+        addresses: [],
+        port: serverPort,
+        suggestedUrl: `https://${railwayDomain}/`,
+      });
+      return;
+    }
     const addresses = extractLanAddresses();
     const suggestedHost = addresses[0]?.address ?? 'localhost';
     res.json({

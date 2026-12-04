@@ -27,6 +27,14 @@ export function createApp(options: AppOptions): AppContext {
   const serverPort = options.port ?? (Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 3000);
   const app = express();
 
+  const trustProxy =
+    process.env.TRUST_PROXY === '1' ||
+    process.env.TRUST_PROXY === 'true' ||
+    Boolean(process.env.RAILWAY_ENVIRONMENT);
+  if (trustProxy) {
+    app.set('trust proxy', 1);
+  }
+
   app.disable('x-powered-by');
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');

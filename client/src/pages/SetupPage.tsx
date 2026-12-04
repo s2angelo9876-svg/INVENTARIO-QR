@@ -135,7 +135,7 @@ export function SetupPage() {
                 Configuración inicial
               </h1>
               <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-                Define la contraseña del administrador y el PIN de consulta para los docentes. Solo disponible desde este equipo local.
+                Define la contraseña del administrador y el PIN de consulta para los docentes.
               </p>
 
               <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">

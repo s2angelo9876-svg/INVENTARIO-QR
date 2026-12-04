@@ -17,6 +17,9 @@ export function isLoopbackAddress(address: string | undefined): boolean {
 }
 
 export function defaultGetClientIp(req: Request): string {
+  if (req.app?.get('trust proxy')) {
+    return req.ip || req.socket?.remoteAddress || '';
+  }
   return req.socket?.remoteAddress || req.ip || '';
 }
 

@@ -3,9 +3,9 @@ import { verifySecret } from '../auth/crypto.js';
 import {
   ADMIN_COOKIE,
   ADMIN_SESSION_TTL_MS,
-  SESSION_COOKIE_OPTIONS,
   createRateLimiter,
   createRequireSession,
+  getSessionCookieOptions,
 } from '../auth/middleware.js';
 import type { AppDatabase } from '../db/database.js';
 import { ImportPreviewStore } from '../services/excelImporter.js';
@@ -49,7 +49,7 @@ export function createAdminRouter(db: AppDatabase, serverPort: number): Router {
 
       const token = db.createSession('admin', ADMIN_SESSION_TTL_MS);
       res.cookie(ADMIN_COOKIE, token, {
-        ...SESSION_COOKIE_OPTIONS,
+        ...getSessionCookieOptions(),
         maxAge: ADMIN_SESSION_TTL_MS,
       });
       res.status(204).end();
@@ -65,7 +65,7 @@ export function createAdminRouter(db: AppDatabase, serverPort: number): Router {
     const token =
       typeof req.cookies?.[ADMIN_COOKIE] === 'string' ? req.cookies[ADMIN_COOKIE] : undefined;
     db.deleteSession(token);
-    res.clearCookie(ADMIN_COOKIE, SESSION_COOKIE_OPTIONS);
+    res.clearCookie(ADMIN_COOKIE, getSessionCookieOptions());
     res.status(204).end();
   });
 

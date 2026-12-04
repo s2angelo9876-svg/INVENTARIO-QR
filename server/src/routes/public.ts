@@ -3,8 +3,8 @@ import { verifySecret } from '../auth/crypto.js';
 import {
   PUBLIC_COOKIE,
   PUBLIC_SESSION_TTL_MS,
-  SESSION_COOKIE_OPTIONS,
   createRateLimiter,
+  getSessionCookieOptions,
 } from '../auth/middleware.js';
 import type { AppDatabase } from '../db/database.js';
 import { defaultGetClientIp } from '../utils/network.js';
@@ -65,7 +65,7 @@ export function createPublicRouter(db: AppDatabase): Router {
         }
         const token = db.createSession('public', PUBLIC_SESSION_TTL_MS);
         res.cookie(PUBLIC_COOKIE, token, {
-          ...SESSION_COOKIE_OPTIONS,
+          ...getSessionCookieOptions(),
           maxAge: PUBLIC_SESSION_TTL_MS,
         });
       } else {
@@ -101,7 +101,7 @@ export function createPublicRouter(db: AppDatabase): Router {
     const token =
       typeof req.cookies?.[PUBLIC_COOKIE] === 'string' ? req.cookies[PUBLIC_COOKIE] : undefined;
     db.deleteSession(token);
-    res.clearCookie(PUBLIC_COOKIE, SESSION_COOKIE_OPTIONS);
+    res.clearCookie(PUBLIC_COOKIE, getSessionCookieOptions());
     res.status(204).end();
   });
 

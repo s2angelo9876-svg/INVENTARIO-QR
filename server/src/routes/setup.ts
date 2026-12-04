@@ -17,10 +17,11 @@ export function createSetupRouter(db: AppDatabase): Router {
   router.post('/', async (req, res, next) => {
     try {
       const clientIp = defaultGetClientIp(req);
-      if (!isLoopbackAddress(clientIp) || !db.needsSetup()) {
+      const allowRemoteSetup = process.env.ALLOW_REMOTE_SETUP === 'true';
+      if ((!allowRemoteSetup && !isLoopbackAddress(clientIp)) || !db.needsSetup()) {
         res.status(403).json({
           error: 'SETUP_NO_PERMITIDO',
-          message: 'La configuración inicial solo está permitida desde localhost antes del primer uso',
+          message: 'La configuración inicial solo está permitida antes del primer uso (y en red local desde localhost)',
         });
         return;
       }
