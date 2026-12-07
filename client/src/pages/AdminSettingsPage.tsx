@@ -11,8 +11,10 @@ import {
 import { ApiError, api } from '../lib/api';
 import { AdminLayout } from '../components/ui/AdminLayout';
 import { PinInput } from '../components/ui/PinInput';
+import { useToast } from '../components/ui/ToastProvider';
 
 export function AdminSettingsPage() {
+  const { showToast } = useToast();
   const [pin, setPin] = useState('');
   const [pinSaving, setPinSaving] = useState(false);
   const [pinInvalid, setPinInvalid] = useState(false);
@@ -48,6 +50,7 @@ export function AdminSettingsPage() {
         type: 'success',
         text: 'PIN de consulta actualizado correctamente.',
       });
+      showToast('PIN institucional actualizado');
     } catch {
       setPinStatus({
         type: 'error',
@@ -84,6 +87,7 @@ export function AdminSettingsPage() {
         type: 'success',
         text: 'Contraseña de administrador actualizada.',
       });
+      showToast('Contraseña de administrador actualizada');
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         setInvalidPassField('current');

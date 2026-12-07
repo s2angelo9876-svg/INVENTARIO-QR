@@ -1,11 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  CircleDashed,
+  Clock,
   FileSpreadsheet,
   Image as ImageIcon,
+  Layers,
   Loader2,
   Search,
   X,
@@ -136,36 +140,149 @@ export function AdminItemsPage() {
   const totalItemsAll = data
     ? data.counts.none + data.counts.partial + data.counts.complete
     : 0;
+  const withAnyPhoto = data ? data.counts.partial + data.counts.complete : 0;
+  const progressPercent = totalItemsAll > 0 ? Math.round((withAnyPhoto / totalItemsAll) * 100) : 0;
+  const completePercent =
+    totalItemsAll > 0 ? Math.round(((data?.counts.complete ?? 0) / totalItemsAll) * 100) : 0;
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   const currentSearchString = searchParams.toString();
   const querySuffix = currentSearchString ? `?${currentSearchString}` : '';
 
+  const neighborNav = useMemo(() => {
+    if (!selectedId || !data || data.items.length === 0) {
+      return { prevHref: null, nextHref: null, positionText: null };
+    }
+    const idx = data.items.findIndex((it) => it.id === selectedId);
+    if (idx === -1) {
+      return { prevHref: null, nextHref: null, positionText: null };
+    }
+    const prevItem = idx > 0 ? data.items[idx - 1] : null;
+    const nextItem = idx < data.items.length - 1 ? data.items[idx + 1] : null;
+    return {
+      prevHref: prevItem ? `/admin/items/${prevItem.id}${querySuffix}` : null,
+      nextHref: nextItem ? `/admin/items/${nextItem.id}${querySuffix}` : null,
+      positionText: `${idx + 1} de ${data.items.length} en esta página`,
+    };
+  }, [selectedId, data, querySuffix]);
+
   const showListOnMobile = !selectedId;
+
+  const filterChips: Array<{
+    key: PhotoFilter;
+    label: string;
+    count: number;
+    icon: typeof Layers;
+    activeClasses: string;
+    idleClasses: string;
+  }> = [
+    {
+      key: 'all',
+      label: 'Total padrón',
+      count: totalItemsAll,
+      icon: Layers,
+      activeClasses: 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white',
+      idleClasses:
+        'hover-surface border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]',
+    },
+    {
+      key: 'none',
+      label: 'Pendiente 0/4',
+      count: data?.counts.none ?? 0,
+      icon: CircleDashed,
+      activeClasses: 'border-[#334155] bg-[#334155] text-white',
+      idleClasses: 'hover-surface border-[#CBD5E1] bg-[#F1F5F9] text-[#334155]',
+    },
+    {
+      key: 'partial',
+      label: 'Parcial 1–3',
+      count: data?.counts.partial ?? 0,
+      icon: Clock,
+      activeClasses: 'border-[#B45309] bg-[#B45309] text-white',
+      idleClasses: 'border-[#FCD34D] bg-[#FEF3C7] text-[#78350F]',
+    },
+    {
+      key: 'complete',
+      label: 'Completo 4/4',
+      count: data?.counts.complete ?? 0,
+      icon: CheckCircle2,
+      activeClasses: 'border-[#15803D] bg-[#15803D] text-white',
+      idleClasses: 'border-[#86EFAC] bg-[#DCFCE7] text-[#14532D]',
+    },
+  ];
 
   return (
     <AdminLayout title="Padrón de Bienes Patrimoniales">
-      {/* Contadores operativos */}
-      <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
-        <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 font-semibold text-[var(--text-primary)] tabular-nums">
-          Total padrón: {totalItemsAll}
-        </span>
-        <span className="rounded-md border border-[#CBD5E1] bg-[#F1F5F9] px-3 py-1.5 font-semibold text-[#334155] tabular-nums">
-          Pendiente 0/4: {data?.counts.none ?? 0}
-        </span>
-        <span className="rounded-md border border-[#FCD34D] bg-[#FEF3C7] px-3 py-1.5 font-semibold text-[#78350F] tabular-nums">
-          Parcial: {data?.counts.partial ?? 0}
-        </span>
-        <span className="rounded-md border border-[#86EFAC] bg-[#DCFCE7] px-3 py-1.5 font-semibold text-[#14532D] tabular-nums">
-          Completo 4/4: {data?.counts.complete ?? 0}
-        </span>
-        {loading && data ? (
-          <span role="status" className="inline-flex items-center gap-1.5 px-2 text-xs font-medium text-[var(--text-secondary)]">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            <span>Actualizando…</span>
-          </span>
+      {/* Progreso fotográfico y filtros rápidos */}
+      <section
+        aria-label="Resumen fotográfico y filtros rápidos"
+        className="mb-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 sm:p-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por estado fotográfico">
+            {filterChips.map((chip) => {
+              const Icon = chip.icon;
+              const isActive = photoFilter === chip.key;
+              return (
+                <button
+                  key={chip.key}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => updateFilterParam(chip.key)}
+                  data-testid={`filter-chip-${chip.key}`}
+                  className={`btn-press inline-flex min-h-[40px] items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold tabular-nums ${
+                    isActive ? chip.activeClasses : chip.idleClasses
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{chip.label}:</span>
+                  <span>{chip.count}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {loading && data ? (
+            <span
+              role="status"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]"
+            >
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <span>Actualizando…</span>
+            </span>
+          ) : null}
+        </div>
+
+        {totalItemsAll > 0 ? (
+          <div className="mt-3 border-t border-[var(--border-subtle)] pt-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+              <span className="font-medium text-[var(--text-secondary)]">
+                Avance del registro fotográfico{debouncedQ ? ' (según búsqueda)' : ''}
+              </span>
+              <span className="font-semibold text-[var(--text-primary)] tabular-nums">
+                {progressPercent}% con fotos ({withAnyPhoto}/{totalItemsAll}) · {completePercent}% completos
+              </span>
+            </div>
+            <div
+              className="mt-1.5 flex h-2 w-full overflow-hidden rounded-full bg-[var(--bg-surface-muted)]"
+              role="progressbar"
+              aria-label="Porcentaje de bienes con fotografías"
+              aria-valuenow={progressPercent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <div
+                className="h-full bg-[#15803D] transition-[width] duration-300"
+                style={{ width: `${completePercent}%` }}
+              />
+              <div
+                className="h-full bg-[#D97706] transition-[width] duration-300"
+                style={{ width: `${Math.max(0, progressPercent - completePercent)}%` }}
+              />
+            </div>
+          </div>
         ) : null}
-      </div>
+      </section>
 
       <div className={selectedId ? 'grid grid-cols-1 gap-5 lg:grid-cols-12' : 'block'}>
         {/* Columna de lista y filtros */}
@@ -189,6 +306,7 @@ export function AdminItemsPage() {
                   type="search"
                   autoComplete="off"
                   spellCheck={false}
+                  enterKeyHint="search"
                   value={queryInput}
                   onChange={(e) => setQueryInput(e.target.value)}
                   placeholder="Ej. LAPTOP XO, 188, 050000021750…"
@@ -287,9 +405,10 @@ export function AdminItemsPage() {
                           to={`/admin/items/${item.id}${querySuffix}`}
                           data-testid="item-row"
                           data-orden={item.orden}
-                          className={`flex min-h-[44px] items-start justify-between gap-3 px-4 py-3 text-left ${
+                          aria-current={isSelected ? 'true' : undefined}
+                          className={`flex min-h-[44px] items-start justify-between gap-3 px-4 py-3 text-left transition-colors ${
                             isSelected
-                              ? 'bg-[#EFF6FF]'
+                              ? 'bg-[#EFF6FF] ring-1 ring-inset ring-[#93C5FD]'
                               : 'hover-surface bg-[var(--bg-surface)]'
                           }`}
                         >
@@ -377,6 +496,9 @@ export function AdminItemsPage() {
             <ItemDetailPanel
               itemId={selectedId}
               backHref={`/admin${querySuffix}`}
+              prevHref={neighborNav.prevHref}
+              nextHref={neighborNav.nextHref}
+              positionText={neighborNav.positionText}
               onItemMutated={handleMutated}
             />
           </section>

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, Lock } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Cloud, Eye, EyeOff, Loader2, Lock } from 'lucide-react';
 import { ApiError, api } from '../lib/api';
+import { useSlowLoading } from '../hooks/useSlowLoading';
 import { InstitutionalMark } from '../components/ui/InstitutionalMark';
 
 export function LoginPage() {
@@ -17,6 +18,7 @@ export function LoginPage() {
   const [invalidPassword, setInvalidPassword] = useState(false);
 
   const passwordRef = useRef<HTMLInputElement>(null);
+  const isSlowRequest = useSlowLoading(checking || isSubmitting, 3500);
 
   useEffect(() => {
     let active = true;
@@ -77,7 +79,7 @@ export function LoginPage() {
           setError('No se pudo iniciar sesión. Intenta nuevamente.');
         }
       } else {
-        setError('Error de conexión con el servidor local.');
+        setError('Error de conexión con el servidor. Verifica tu acceso a internet o red local.');
       }
     } finally {
       setIsSubmitting(false);
@@ -86,6 +88,7 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--bg-canvas)]">
+      <div className="h-1 w-full bg-[var(--brand-crimson)]" aria-hidden="true" />
       <a href="#main-content" className="skip-link">
         Saltar al contenido principal
       </a>
@@ -111,6 +114,12 @@ export function LoginPage() {
             <div role="status" aria-busy="true" className="space-y-3 py-4">
               <div className="h-6 w-40 animate-pulse rounded bg-[var(--bg-surface-muted)]" />
               <div className="h-11 w-full animate-pulse rounded bg-[var(--bg-surface-muted)]" />
+              {isSlowRequest ? (
+                <p className="flex items-start gap-2 rounded-md border border-[#93C5FD] bg-[#EFF6FF] p-2.5 text-xs text-[#1E3A5F]">
+                  <Cloud className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Despertando servidor en la nube… puede tomar ~25 segundos la primera vez.</span>
+                </p>
+              ) : null}
             </div>
           ) : (
             <>
@@ -176,6 +185,17 @@ export function LoginPage() {
                   >
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{error}</span>
+                  </div>
+                ) : null}
+
+                {isSlowRequest && isSubmitting ? (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="flex items-start gap-2 rounded-md border border-[#93C5FD] bg-[#EFF6FF] p-3 text-xs text-[#1E3A5F]"
+                  >
+                    <Cloud className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Conectando con el servidor en la nube… esto puede tardar ~25 segundos si estuvo en reposo.</span>
                   </div>
                 ) : null}
 

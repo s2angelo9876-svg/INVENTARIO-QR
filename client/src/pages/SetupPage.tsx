@@ -33,7 +33,7 @@ export function SetupPage() {
       })
       .catch(() => {
         if (!active) return;
-        setError('No se pudo conectar con el servidor local para verificar el estado inicial.');
+        setError('No se pudo conectar con el servidor para verificar el estado inicial.');
         setChecking(false);
       });
     return () => {
@@ -67,7 +67,7 @@ export function SetupPage() {
       if (err instanceof ApiError) {
         if (err.status === 403) {
           setError(
-            'La configuración inicial está restringida exclusivamente al equipo local (localhost) y solo puede realizarse una vez.'
+            'La configuración inicial solo puede realizarse una vez (y en modo local únicamente desde este equipo).'
           );
         } else if (err.status === 400) {
           setError('Verifica que la contraseña tenga al menos 8 caracteres y el PIN entre 1 y 4 dígitos.');
@@ -84,6 +84,7 @@ export function SetupPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--bg-canvas)]">
+      <div className="h-1 w-full bg-[var(--brand-crimson)]" aria-hidden="true" />
       <a href="#main-content" className="skip-link">
         Saltar al contenido principal
       </a>

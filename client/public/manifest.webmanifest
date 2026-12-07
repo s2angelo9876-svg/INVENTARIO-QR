@@ -1,0 +1,20 @@
+{
+  "name": "Inventario Patrimonial QR — I.E. Bandera del Perú",
+  "short_name": "Inventario QR",
+  "description": "Consulta y gestión del inventario patrimonial con fotografías de la I.E. Bandera del Perú – UGEL Pisco.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#1E3A5F",
+  "background_color": "#F8FAFC",
+  "lang": "es-PE",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

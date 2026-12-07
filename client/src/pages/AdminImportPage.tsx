@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type DragEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
@@ -11,9 +11,18 @@ import {
 import { ApiError, api } from '../lib/api';
 import type { ImportCommitResponse, ImportPreviewResponse } from '../types/api';
 import { AdminLayout } from '../components/ui/AdminLayout';
+import { useToast } from '../components/ui/ToastProvider';
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
 
 export function AdminImportPage() {
+  const { showToast } = useToast();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [preview, setPreview] = useState<ImportPreviewResponse | null>(null);
   const [sheet, setSheet] = useState<string>('');
   const [keyColumn, setKeyColumn] = useState<string>('');
@@ -42,13 +51,39 @@ export function AdminImportPage() {
     }
   };
 
-  const handleFileChange = (files: FileList | null) => {
-    const file = files?.[0];
+  const handleFilePicked = (file: File | undefined) => {
     if (!file) return;
     setSelectedFile(file);
     setKeyColumn('');
     setSheet('');
     void runPreview(file);
+  };
+
+  const handleFileChange = (files: FileList | null) => {
+    handleFilePicked(files?.[0]);
+  };
+
+  const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: DragEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+      setIsDragging(false);
+    }
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.xlsx')) {
+      setError('Selecciona o arrastra un archivo con extensión .xlsx.');
+      return;
+    }
+    handleFilePicked(file);
   };
 
   const handleSheetChange = (nextSheet: string) => {
@@ -72,6 +107,7 @@ export function AdminImportPage() {
     try {
       const res = await api.commitImport(preview.importId);
       setCommitResult(res);
+      showToast(`Padrón actualizado (${res.totalItems} bienes)`);
     } catch (err) {
       if (err instanceof ApiError) {
         setError(
@@ -98,7 +134,28 @@ export function AdminImportPage() {
             La reimportación conserva las fotografías ya registradas emparejando por código patrimonial o por orden y denominación.
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center gap-3">
+          <div
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            className={`mt-4 flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed p-6 text-center transition-colors ${
+              isDragging
+                ? 'border-[var(--brand-primary)] bg-[#EFF6FF]'
+                : 'border-[var(--border-default)] bg-[var(--bg-canvas)]'
+            }`}
+          >
+            <FileSpreadsheet className="h-8 w-8 text-[var(--brand-primary)]" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                {isDragging
+                  ? 'Suelta aquí tu archivo Excel (.xlsx)'
+                  : 'Arrastra tu archivo .xlsx aquí o selecciónalo desde tu dispositivo'}
+              </p>
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                Formato admitido: libro de Excel (.xlsx) hasta 20 MB
+              </p>
+            </div>
+
             <label
               htmlFor="import-file"
               className="btn-press hover-primary inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md bg-[var(--brand-primary)] px-4 text-sm font-semibold text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus-ring)]"
@@ -116,10 +173,13 @@ export function AdminImportPage() {
             </label>
 
             {selectedFile ? (
-              <span className="inline-flex min-w-0 items-center gap-1.5 text-sm font-medium text-[var(--text-primary)]">
+              <p className="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)]">
                 <FileSpreadsheet className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
                 <span className="break-all">{selectedFile.name}</span>
-              </span>
+                <span className="text-[var(--text-muted)] tabular-nums">
+                  ({formatFileSize(selectedFile.size)})
+                </span>
+              </p>
             ) : null}
           </div>
 
