@@ -87,7 +87,7 @@ export const api = {
   },
 
   publicLogout(): Promise<void> {
-    return request('/api/public/logout', { method: 'POST' });
+    return request('/api/public/logout', { method: 'POST', keepalive: true });
   },
 
   adminLogin(password: string): Promise<void> {
@@ -99,7 +99,7 @@ export const api = {
   },
 
   adminLogout(): Promise<void> {
-    return request('/api/admin/logout', { method: 'POST' });
+    return request('/api/admin/logout', { method: 'POST', keepalive: true });
   },
 
   adminMe(): Promise<{ ok: boolean }> {

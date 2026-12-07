@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, Cloud, Eye, EyeOff, Loader2, Lock } from 'lucide-react';
 import { ApiError, api } from '../lib/api';
 import { useSlowLoading } from '../hooks/useSlowLoading';
@@ -7,10 +7,12 @@ import { InstitutionalMark } from '../components/ui/InstitutionalMark';
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const setupCompleted = searchParams.get('setup') === 'ok';
+  const justLoggedOut = Boolean((location.state as { loggedOut?: boolean } | null)?.loggedOut);
 
-  const [checking, setChecking] = useState(true);
+  const [checking, setChecking] = useState(!justLoggedOut);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -21,6 +23,7 @@ export function LoginPage() {
   const isSlowRequest = useSlowLoading(checking || isSubmitting, 3500);
 
   useEffect(() => {
+    if (justLoggedOut) return;
     let active = true;
     async function checkState() {
       try {
@@ -45,11 +48,11 @@ export function LoginPage() {
         if (active) setChecking(false);
       }
     }
-    checkState();
+    void checkState();
     return () => {
       active = false;
     };
-  }, [navigate]);
+  }, [navigate, justLoggedOut]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();

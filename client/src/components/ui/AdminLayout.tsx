@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   FileSpreadsheet,
   ListChecks,
+  Loader2,
   LogOut,
   Menu,
   QrCode,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { InstitutionalMark } from './InstitutionalMark';
+import { useToast } from './ToastProvider';
 
 interface AdminLayoutProps {
   children: ReactNode;
@@ -28,7 +30,9 @@ const navItems = [
 
 export function AdminLayout({ children, title, printHideTitle = false }: AdminLayoutProps) {
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -44,12 +48,21 @@ export function AdminLayout({ children, title, printHideTitle = false }: AdminLa
   }, [mobileMenuOpen]);
 
   const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    const slowTimer = window.setTimeout(() => {
+      showToast('Cerrando sesión en el servidor… espera un momento', 'info');
+    }, 2500);
     try {
       await api.adminLogout();
     } catch {
       // Ignore error and redirect to login
+    } finally {
+      window.clearTimeout(slowTimer);
     }
-    navigate('/admin/login', { replace: true });
+    setMobileMenuOpen(false);
+    showToast('Sesión cerrada correctamente', 'info');
+    navigate('/admin/login', { replace: true, state: { loggedOut: true } });
   };
 
   return (
@@ -108,11 +121,16 @@ export function AdminLayout({ children, title, printHideTitle = false }: AdminLa
             </Link>
             <button
               type="button"
-              onClick={handleLogout}
-              className="btn-press hover-surface inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border-default)] px-3 text-sm font-medium text-[var(--text-secondary)]"
+              disabled={loggingOut}
+              onClick={() => void handleLogout()}
+              className="btn-press hover-surface inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border-default)] px-3 text-sm font-medium text-[var(--text-secondary)] disabled:opacity-60"
             >
-              <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Salir</span>
+              {loggingOut ? (
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+              ) : (
+                <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>{loggingOut ? 'Saliendo…' : 'Salir'}</span>
             </button>
           </div>
 
@@ -142,11 +160,16 @@ export function AdminLayout({ children, title, printHideTitle = false }: AdminLa
               </Link>
               <button
                 type="button"
-                onClick={handleLogout}
-                className="btn-press hover-surface inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[#FCA5A5] bg-[#FEE2E2] px-3 text-base font-medium text-[#991B1B]"
+                disabled={loggingOut}
+                onClick={() => void handleLogout()}
+                className="btn-press hover-surface inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[#FCA5A5] bg-[#FEE2E2] px-3 text-base font-medium text-[#991B1B] disabled:opacity-60"
               >
-                <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Cerrar sesión</span>
+                {loggingOut ? (
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+                ) : (
+                  <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                )}
+                <span>{loggingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}</span>
               </button>
             </div>
           </div>

@@ -84,6 +84,7 @@ export function PublicLookupPage() {
   const [hasSession, setHasSession] = useState(false);
   const [recentLookups, setRecentLookups] = useState<RecentLookup[]>(() => readRecentLookups());
   const [isLoading, setIsLoading] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [invalidField, setInvalidField] = useState<'item' | 'pin' | null>(null);
   const [result, setResult] = useState<ItemDetail | null>(null);
@@ -217,10 +218,18 @@ export function PublicLookupPage() {
   };
 
   const handlePublicLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    const slowTimer = window.setTimeout(() => {
+      showToast('Cerrando sesión en el servidor… espera un momento', 'info');
+    }, 2500);
     try {
       await api.publicLogout();
     } catch {
       // Ignore error and reset local session indicator
+    } finally {
+      window.clearTimeout(slowTimer);
+      setLoggingOut(false);
     }
     clearRecentLookups();
     setRecentLookups([]);
@@ -229,6 +238,7 @@ export function PublicLookupPage() {
     setResult(null);
     setError(null);
     setInvalidField(null);
+    showToast('Sesión de consulta cerrada', 'info');
   };
 
   const handleCopyCode = async () => {
@@ -407,10 +417,12 @@ export function PublicLookupPage() {
                   </span>
                   <button
                     type="button"
-                    onClick={handlePublicLogout}
-                    className="btn-press inline-flex min-h-[44px] items-center rounded px-2.5 text-xs font-semibold underline"
+                    disabled={loggingOut}
+                    onClick={() => void handlePublicLogout()}
+                    className="btn-press inline-flex min-h-[44px] items-center gap-1.5 rounded px-2.5 text-xs font-semibold underline disabled:opacity-60"
                   >
-                    Cerrar sesión
+                    {loggingOut ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
+                    <span>{loggingOut ? 'Cerrando…' : 'Cerrar sesión'}</span>
                   </button>
                 </div>
               )}
@@ -678,10 +690,12 @@ export function PublicLookupPage() {
               {hasSession ? (
                 <button
                   type="button"
-                  onClick={handlePublicLogout}
-                  className="btn-press inline-flex min-h-[44px] items-center rounded px-2.5 font-medium text-[var(--text-secondary)] underline"
+                  disabled={loggingOut}
+                  onClick={() => void handlePublicLogout()}
+                  className="btn-press inline-flex min-h-[44px] items-center gap-1.5 rounded px-2.5 font-medium text-[var(--text-secondary)] underline disabled:opacity-60"
                 >
-                  Cerrar sesión de consulta
+                  {loggingOut ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
+                  <span>{loggingOut ? 'Cerrando sesión…' : 'Cerrar sesión de consulta'}</span>
                 </button>
               ) : null}
             </div>
